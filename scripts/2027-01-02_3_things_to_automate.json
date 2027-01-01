@@ -1,0 +1,108 @@
+{
+  "date": "2027-01-02",
+  "topic": "3 things to automate in your business this week",
+  "title": "3 THINGS TO AUTOMATE THIS WEEK!",
+  "hook_lines": [
+    "3 THINGS TO AUTOMATE",
+    "IN YOUR BUSINESS!"
+  ],
+  "scene_lines": [
+    "Future you will thank you for automating these three things this week!",
+    "Smart owners automate lead replies, customer messages, and weekly posts, while the rest do it manually.",
+    "So which one saves you the most time? A, instant lead replies. B, automated messages. C, scheduled weekly posts.",
+    "Drop your pick in the comments right now!",
+    "Listen closely, most owners lose warm leads before they even open the notification!",
+    "Time is up! Comment START and we will suggest your first automation."
+  ],
+  "options": {
+    "A": "Instant lead replies",
+    "B": "Automated messages",
+    "C": "Scheduled weekly posts"
+  },
+  "fake_comments": [
+    { "initial": "A", "name": "Alex", "text": "A or B, tough choice!" },
+    { "initial": "M", "name": "Maya", "text": "Going with C honestly" },
+    { "initial": "L", "name": "Liam", "text": "Could it be B?" }
+  ],
+  "visual_cards": {
+    "scene_1": {
+      "type": "inbox_list",
+      "header": "WEEKLY TASKS  (4 OPEN)",
+      "clock_start": "09:00 AM",
+      "rows": [
+        { "initial": "L", "title": "Lead Form", "subtitle": "New inquiry waiting", "meta": "10 min ago", "status": "Manual" },
+        { "initial": "M", "title": "Client Msg", "subtitle": "Asked for pricing", "meta": "2 hrs ago", "status": "Delayed" },
+        { "initial": "P", "title": "Weekly Post", "subtitle": "Draft not scheduled", "meta": "Today", "status": "Pending" },
+        { "initial": "F", "title": "Follow-Up", "subtitle": "Quote sent Tuesday", "meta": "Overdue", "status": "Missed" }
+      ]
+    },
+    "scene_2": {
+      "type": "vs_card",
+      "heading_left": "AUTOMATED",
+      "heading_right": "VS MANUAL WORK",
+      "subheading": "Save hours every single week",
+      "left": {
+        "badge": "SMART SYSTEMS",
+        "metric_prefix": "",
+        "metric_target": 10,
+        "metric_suffix": " Hrs",
+        "subtitle": "Saved Weekly",
+        "points": [
+          "Instant lead replies",
+          "Auto message flows",
+          "Posts scheduled ahead",
+          "Zero missed follow-ups"
+        ]
+      },
+      "right": {
+        "badge": "MANUAL GRIND",
+        "metric_prefix": "",
+        "metric_target": 3,
+        "metric_suffix": " Tasks",
+        "subtitle": "Eating Your Day",
+        "points": [
+          "Slow form responses",
+          "Repetitive typing",
+          "Inconsistent posting",
+          "Lost warm leads"
+        ]
+      }
+    },
+    "scene_3": {
+      "type": "option_rows",
+      "heading_left": "QUICK",
+      "heading_right": "QUESTION!",
+      "question_line1": "Which one saves you",
+      "question_line2": "the most time?",
+      "prompt": "TAP YOUR ANSWER"
+    },
+    "scene_4": {
+      "type": "comment_card",
+      "heading_left": "DROP YOUR",
+      "heading_right": "PICK BELOW!",
+      "header": "COMMENTS  (3)",
+      "prompt": "COMMENT A B OR C"
+    },
+    "scene_5": {
+      "type": "hint_card",
+      "heading_left": "LISTEN:",
+      "heading_right": "HERE IS THE TRAP!",
+      "header": "ZOOM: 1.2x LEAD LOSS",
+      "prompt": "WAIT FOR THE TRAP",
+      "box_title": "New Lead: \"Ready to book!\"",
+      "box_subtitle": "Opened too late  ->  Lead gone",
+      "counter_target": 5,
+      "counter_suffix": " HRS",
+      "counter_label": "LATE"
+    },
+    "scene_6": {
+      "type": "countdown",
+      "subtext": "Lock in your final pick!",
+      "end_line1": "Comment 'START' and we will",
+      "end_line2": "suggest your first automation!"
+    }
+  },
+  "cta": "Comment 'START' and we'll suggest your first automation.",
+  "caption": "Not a new you, just fewer repetitive tasks. Automate these 3 and reclaim hours every week. Which one would save you the most time? Tell us below.",
+  "hashtags": "#AIAutomation #BusinessAutomation #SmallBusinessTips #NewYear2027 #Productivity #NeuroGridMedia"
+}

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""NeuroGrid Media US/EU English Viral Reel Generator.
+"""NeuroGrid Media US/EU English Viral Reel Generator (100% JSON-Driven).
+
+Reads all script text, hook lines, options, fake comments, and visual card data
+from approved_script.json (default). Nothing is hardcoded in code.
 
 Strict 60/30/10 theme:
 - 60% Deep Navy: #00005C (depth shades #00003A, #06064A, #0A0A7A)
@@ -7,7 +10,7 @@ Strict 60/30/10 theme:
 - 10% Orange:    #FF5500 (gradient end #FF8A3D)
 ZERO green, red, yellow, or pink anywhere.
 
-Voice: en-US-ChristopherNeural, rate +12%, pitch +2Hz.
+Voice: en-US-ChristopherNeural, rate +20%, pitch +2Hz.
 """
 
 import argparse
@@ -16,6 +19,7 @@ import json
 import math
 import random
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -29,32 +33,37 @@ WIDTH = 1080
 HEIGHT = 1920
 FPS = 30
 VOICE = "en-US-ChristopherNeural"
-RATE = "+12%"
+RATE = "+20%"
 PITCH = "+2Hz"
-EXPORT_DIR = Path(__file__).resolve().parent / "Export"
+REPO_DIR = Path(__file__).resolve().parent
+EXPORT_DIR = REPO_DIR / "Export"
+SCRIPTS_DIR = REPO_DIR / "scripts"
 
 FONT_SANS_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 FONT_SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 FONT_MONO_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
 
 # Strict 60/30/10 Palette
-NAVY = (0, 0, 92)           # #00005C
-NAVY_DEEP = (0, 0, 58)      # #00003A
-NAVY_MID = (6, 6, 74)       # #06064A
-NAVY_CARD = (10, 10, 122)   # #0A0A7A
-NAVY_DIM = (22, 26, 72)     # dim navy-grey for "wrong/slow" side
-NAVY_GRID = (18, 56, 118)   # faint cyan-tinted grid on navy
+NAVY = (0, 0, 92)             # #00005C
+NAVY_DEEP = (0, 0, 58)        # #00003A
+NAVY_MID = (6, 6, 74)         # #06064A
+NAVY_CARD = (10, 10, 122)     # #0A0A7A
+NAVY_DIM = (22, 26, 72)       # dim navy-grey for secondary side
+NAVY_GRID = (18, 56, 118)
 
-CYAN = (47, 217, 224)       # #2FD9E0
+CYAN = (47, 217, 224)         # #2FD9E0
 CYAN_LIGHT = (207, 247, 250)  # #CFF7FA
 CYAN_DARK = (16, 86, 108)
 
-ORANGE = (255, 85, 0)       # #FF5500
-ORANGE_LIGHT = (255, 138, 61)  # #FF8A3D
-ORANGE_BG = (58, 22, 10)    # dark orange-tinted navy fill
+ORANGE = (255, 85, 0)         # #FF5500
+ORANGE_LIGHT = (255, 138, 61) # #FF8A3D
+ORANGE_BG = (58, 22, 10)
 
 WHITE = (255, 255, 255)
 DIM_TEXT = (140, 154, 186)
+
+STOPWORDS = {"a", "an", "the", "in", "on", "of", "to", "for", "and", "or", "is", "your", "you", "this", "that"}
+FORBIDDEN_NON_DM_RE = re.compile(r"\b(dms?|inbox|midnight|reply delay)\b", re.IGNORECASE)
 
 
 def font(path: str, size: int) -> ImageFont.FreeTypeFont:
@@ -83,6 +92,64 @@ def fit_font(draw: ImageDraw.ImageDraw, text: str, path: str, max_size: int, max
             return f
         size -= 2
     return font(path, 22)
+
+
+def flatten_strings(obj) -> list[str]:
+    if isinstance(obj, str):
+        return [obj]
+    if isinstance(obj, list):
+        out = []
+        for x in obj:
+            out.extend(flatten_strings(x))
+        return out
+    if isinstance(obj, dict):
+        out = []
+        for v in obj.values():
+            out.extend(flatten_strings(v))
+        return out
+    return []
+
+
+def validate_script_json(data: dict) -> None:
+    """Safety check before render: required fields, title-topic match, and non-DM leak check."""
+    required = [
+        "date", "topic", "title", "hook_lines", "scene_lines",
+        "options", "fake_comments", "visual_cards", "cta", "caption", "hashtags",
+    ]
+    missing = [k for k in required if k not in data]
+    if missing:
+        raise ValueError(f"Script JSON missing required fields: {missing}")
+
+    if len(data["scene_lines"]) != 6:
+        raise ValueError(f"Expected exactly 6 scene_lines, got {len(data['scene_lines'])}")
+
+    for key in ("A", "B", "C"):
+        if key not in data["options"]:
+            raise ValueError(f"options missing key '{key}'")
+
+    # Check title words overlap topic words
+    topic_words = {w for w in re.findall(r"[a-z0-9]+", data["topic"].lower()) if w not in STOPWORDS}
+    title_words = {w for w in re.findall(r"[a-z0-9]+", data["title"].lower()) if w not in STOPWORDS}
+    overlap = topic_words & title_words
+    if not overlap:
+        raise ValueError(
+            f"Safety check failed: title words {sorted(title_words)} do not match "
+            f"topic words {sorted(topic_words)}."
+        )
+
+    # If topic is NOT DM automation, forbid DM/inbox/midnight/reply delay words
+    is_dm_topic = bool(re.search(r"\bdms?\b", data["topic"], re.IGNORECASE))
+    if not is_dm_topic:
+        all_text = " ".join(flatten_strings([
+            data["title"], data["hook_lines"], data["scene_lines"],
+            data["options"], data["fake_comments"], data["visual_cards"],
+        ]))
+        hits = sorted({m.group(0).lower() for m in FORBIDDEN_NON_DM_RE.finditer(all_text)})
+        if hits:
+            raise ValueError(
+                f"MISMATCH SAFETY CHECK FAILED! Topic is '{data['topic']}' (not DM automation), "
+                f"but script/cards contain DM words: {hits}. Stopping before render."
+            )
 
 
 def get_next_output_path(export_dir: Path) -> Path:
@@ -115,7 +182,6 @@ async def generate_tts(script: str, output_mp3: Path, retries: int = 4) -> None:
 
 
 def trim_silence_and_pad(input_audio: Path, output_wav: Path) -> None:
-    """Trim silence > 0.28s to keep final gaps under 0.3s, with 0.15s start & 0.20s end padding."""
     af_filter = (
         "silenceremove="
         "start_periods=1:start_duration=0.05:start_threshold=-40dB:"
@@ -261,21 +327,17 @@ def detect_longest_silence(media_path: Path, noise_db: str = "-35dB", min_dur: f
 
 
 def build_base_background() -> Image.Image:
-    """#00005C deep navy base, faint cyan grid, soft cyan glow center, subtle orange glow behind hook."""
     img = Image.new("RGBA", (WIDTH, HEIGHT), NAVY_DEEP + (255,))
     glow = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    # Soft cyan glow center
     cx, cy = WIDTH // 2, HEIGHT // 2 - 40
     for r in range(600, 0, -24):
         alpha = int(24 * (1 - r / 600) ** 1.6)
         gd.ellipse((cx - r, cy - r, cx + r, cy + r), fill=CYAN + (alpha,))
-    # Subtle orange glow behind top hook area
     for r in range(360, 0, -20):
         alpha = int(20 * (1 - r / 360) ** 1.8)
         gd.ellipse((cx - r, 310 - r, cx + r, 310 + r), fill=ORANGE + (alpha,))
     img = Image.alpha_composite(img, glow)
-
     d = ImageDraw.Draw(img)
     for x in range(0, WIDTH, 72):
         d.line([(x, 0), (x, HEIGHT)], fill=NAVY_GRID + (140,), width=1)
@@ -297,6 +359,13 @@ def make_particles(seed: int = 101, count: int = 32) -> list[dict]:
         }
         for _ in range(count)
     ]
+
+
+def draw_heart(draw: ImageDraw.ImageDraw, cx: int, cy: int, size: int, fill: tuple) -> None:
+    r = size // 2
+    draw.ellipse((cx - size, cy - r, cx, cy + r), fill=fill)
+    draw.ellipse((cx, cy - r, cx + size, cy + r), fill=fill)
+    draw.polygon([(cx - size, cy + 1), (cx + size, cy + 1), (cx, cy + size + r // 2)], fill=fill)
 
 
 def draw_centered_text(draw: ImageDraw.ImageDraw, text: str, y: int, f: ImageFont.FreeTypeFont, fill: tuple) -> None:
@@ -341,7 +410,6 @@ def draw_chrome(draw: ImageDraw.ImageDraw, scene_idx: int, total_scenes: int, t:
 
 
 def draw_caption_pill(draw: ImageDraw.ImageDraw, chunks: list[dict], t: float) -> None:
-    """Hard cut only, zero fade/slide/pop, auto-fit with 40px padding, 84% height."""
     active = None
     for c in chunks:
         if c["start"] <= t < c["end"]:
@@ -356,9 +424,7 @@ def draw_caption_pill(draw: ImageDraw.ImageDraw, chunks: list[dict], t: float) -
     words = active["words"]
     full_str = " ".join(w["word"] for w in words)
     bb = draw.textbbox((0, 0), full_str, font=f_cap)
-    tw = bb[2] - bb[0]
-    th = bb[3] - bb[1]
-
+    tw, th = bb[2] - bb[0], bb[3] - bb[1]
     cy = int(HEIGHT * 0.84)
     pad_x, pad_y = 40, 26
     x0 = (WIDTH - tw) // 2 - pad_x
@@ -379,8 +445,7 @@ def draw_caption_pill(draw: ImageDraw.ImageDraw, chunks: list[dict], t: float) -
     ty = cy - th // 2 - bb[1]
     for wi, w in enumerate(words):
         tok = w["word"] + (" " if wi < len(words) - 1 else "")
-        col = CYAN if wi == active_wi else WHITE
-        draw.text((cur_x, ty), tok, font=f_cap, fill=col)
+        draw.text((cur_x, ty), tok, font=f_cap, fill=CYAN if wi == active_wi else WHITE)
         cur_x += draw.textbbox((0, 0), tok, font=f_cap)[2]
 
 
@@ -388,43 +453,30 @@ def float_offset(t: float) -> int:
     return int(round(4 * math.sin(t * 2.4)))
 
 
-# ---------------- 6 INTERACTIVE SCENES ----------------
+# ---------------- GENERIC JSON-DRIVEN VISUAL COMPONENTS ----------------
 
-def draw_scene_1_hook(draw: ImageDraw.ImageDraw, local_t: float, t: float) -> None:
+def draw_scene_1_hook(draw: ImageDraw.ImageDraw, data: dict, local_t: float, t: float) -> None:
     fy = float_offset(t)
-    # Hook card (dark orange-navy fill, orange border)
-    draw.rounded_rectangle((56, 175 + fy, WIDTH - 56, 445 + fy), radius=32, fill=ORANGE_BG, outline=ORANGE, width=4)
-    f1 = fit_font(draw, "90% OF BUSINESSES", FONT_SANS_BOLD, 64, WIDTH - 160)
-    f2 = fit_font(draw, "LOSE CUSTOMERS IN DMs!", FONT_SANS_BOLD, 54, WIDTH - 160)
-    draw_centered_text(draw, "90% OF BUSINESSES", 232 + fy, f1, ORANGE)
-    draw_centered_text(draw, "LOSE CUSTOMERS IN DMs!", 328 + fy, f2, WHITE)
+    hook_lines = data["hook_lines"]
+    card = data["visual_cards"]["scene_1"]
 
-    # Tall DM Inbox card
+    draw.rounded_rectangle((56, 175 + fy, WIDTH - 56, 445 + fy), radius=32, fill=ORANGE_BG, outline=ORANGE, width=4)
+    l1 = hook_lines[0] if len(hook_lines) > 0 else data["title"]
+    l2 = hook_lines[1] if len(hook_lines) > 1 else ""
+    draw_centered_text(draw, l1, 232 + fy, fit_font(draw, l1, FONT_SANS_BOLD, 64, WIDTH - 160), ORANGE)
+    if l2:
+        draw_centered_text(draw, l2, 328 + fy, fit_font(draw, l2, FONT_SANS_BOLD, 56, WIDTH - 160), WHITE)
+
     draw.rounded_rectangle((56, 490 + fy, WIDTH - 56, 1485 + fy), radius=34, fill=NAVY_MID, outline=CYAN, width=3)
-    # Orange pulse ring replacing red dot
     pr = 10 + int(4 * math.sin(local_t * 9))
     draw.ellipse((116 - pr - 5, 548 + fy - pr - 5, 116 + pr + 5, 548 + fy + pr + 5), outline=ORANGE, width=2)
     draw.ellipse((108, 540 + fy, 124, 556 + fy), fill=ORANGE)
-    unread = min(4, 1 + int(local_t * 1.8))
-    draw.text((148, 530 + fy), f"DM INBOX  ({unread} UNREAD)", font=font(FONT_MONO_BOLD, 28), fill=CYAN)
-
-    # Clock spins fast from 11:42 PM to 8:30 AM
-    total_mins = min(528, int(local_t * 210))
-    cur_m = (23 * 60 + 42 + total_mins) % (24 * 60)
-    hh24, mm = cur_m // 60, cur_m % 60
-    ampm = "AM" if hh24 < 12 else "PM"
-    hh12 = hh24 % 12 or 12
-    draw.text((WIDTH - 240, 530 + fy), f"{hh12}:{mm:02d} {ampm}", font=font(FONT_MONO_BOLD, 28), fill=ORANGE_LIGHT)
+    draw.text((148, 530 + fy), card["header"], font=font(FONT_MONO_BOLD, 28), fill=CYAN)
+    draw.text((WIDTH - 240, 530 + fy), card.get("clock_start", ""), font=font(FONT_MONO_BOLD, 28), fill=ORANGE_LIGHT)
     draw.line([(56, 594 + fy), (WIDTH - 56, 594 + fy)], fill=CYAN_DARK, width=2)
 
-    rows = [
-        ("Sarah M.", "What is the price?", "11:42 PM", "No Reply"),
-        ("James T.", "Is this available?", "11:50 PM", "9 Hrs Late"),
-        ("Elena R.", "Send me the link!", "12:15 AM", "Seen"),
-        ("David K.", "Can I book a call?", "08:30 AM", "Pending"),
-    ]
     ry = 638
-    for idx, (name, msg, ts, status) in enumerate(rows):
+    for idx, row in enumerate(card["rows"][:4]):
         appear = 0.0 if idx == 0 else idx * 0.25
         if local_t < appear and idx > 0:
             ry += 206
@@ -433,144 +485,114 @@ def draw_scene_1_hook(draw: ImageDraw.ImageDraw, local_t: float, t: float) -> No
         dy = int((1 - b) * -60)
         draw.rounded_rectangle((96, ry + dy + fy, WIDTH - 96, ry + 178 + dy + fy), radius=24, fill=NAVY_CARD, outline=CYAN_DARK, width=2)
         draw.ellipse((128, ry + 45 + dy + fy, 214, ry + 131 + dy + fy), fill=NAVY, outline=CYAN, width=2)
-        draw.text((156, ry + 64 + dy + fy), name[0], font=font(FONT_SANS_BOLD, 44), fill=WHITE)
-        draw.text((244, ry + 36 + dy + fy), name, font=font(FONT_SANS_BOLD, 40), fill=WHITE)
-        draw.text((244, ry + 98 + dy + fy), msg, font=font(FONT_SANS, 34), fill=CYAN_LIGHT)
-        draw.text((WIDTH - 300, ry + 30 + dy + fy), ts, font=font(FONT_MONO_BOLD, 24), fill=CYAN_LIGHT)
+        draw.text((156, ry + 64 + dy + fy), row["initial"], font=font(FONT_SANS_BOLD, 44), fill=WHITE)
+        draw.text((244, ry + 36 + dy + fy), row["title"], font=font(FONT_SANS_BOLD, 40), fill=WHITE)
+        draw.text((244, ry + 98 + dy + fy), row["subtitle"], font=font(FONT_SANS, 34), fill=CYAN_LIGHT)
+        draw.text((WIDTH - 300, ry + 30 + dy + fy), row["meta"], font=font(FONT_MONO_BOLD, 24), fill=CYAN_LIGHT)
         badge_bg = ORANGE_BG if idx < 2 else NAVY
         badge_out = ORANGE if idx < 2 else CYAN
         draw.rounded_rectangle((WIDTH - 325, ry + 84 + dy + fy, WIDTH - 122, ry + 142 + dy + fy), radius=14, fill=badge_bg, outline=badge_out, width=2)
         fb = font(FONT_MONO_BOLD, 24)
-        bb = draw.textbbox((0, 0), status, font=fb)
-        draw.text((WIDTH - 223 - (bb[2] - bb[0]) // 2, ry + 98 + dy + fy), status, font=fb, fill=WHITE)
+        bb = draw.textbbox((0, 0), row["status"], font=fb)
+        draw.text((WIDTH - 223 - (bb[2] - bb[0]) // 2, ry + 98 + dy + fy), row["status"], font=fb, fill=WHITE)
         ry += 206
 
 
-def draw_scene_2_challenge(draw: ImageDraw.ImageDraw, local_t: float, t: float) -> None:
+def draw_scene_2_vs(draw: ImageDraw.ImageDraw, data: dict, local_t: float, t: float) -> None:
     fy = float_offset(t)
+    card = data["visual_cards"]["scene_2"]
     s = ease_out_cubic(local_t / 0.28)
     shake = int(6 * math.sin(local_t * 45)) if 0.26 <= local_t <= 0.40 else 0
     dx_l = int((1 - s) * -140) + shake
     dx_r = int((1 - s) * 140) - shake
 
-    draw_heading_autofit(draw, "SMART", "VS SLOW REPLY", 185, 62, CYAN)
-    draw_centered_text(draw, "See the real cost of slow DMs", 278, font(FONT_SANS, 38), CYAN_LIGHT)
+    draw_heading_autofit(draw, card["heading_left"], card["heading_right"], 185, 62, CYAN)
+    draw_centered_text(draw, card["subheading"], 278, font(FONT_SANS, 38), CYAN_LIGHT)
 
-    # Cyan Card (left - SMART)
+    left, right = card["left"], card["right"]
     draw.rounded_rectangle((56 + dx_l, 360 + fy, 505 + dx_l, 1485 + fy), radius=34, fill=NAVY_CARD, outline=CYAN, width=4)
     draw.rounded_rectangle((86 + dx_l, 410 + fy, 475 + dx_l, 488 + fy), radius=18, fill=CYAN_DARK, outline=CYAN, width=2)
-    f_lbl = fit_font(draw, "10% SMART BRANDS", FONT_SANS_BOLD, 28, 360)
-    bb_l = draw.textbbox((0, 0), "10% SMART BRANDS", font=f_lbl)
-    draw.text((280 + dx_l - (bb_l[2] - bb_l[0]) // 2, 432 + fy), "10% SMART BRANDS", font=f_lbl, fill=WHITE)
+    fl = fit_font(draw, left["badge"], FONT_SANS_BOLD, 28, 360)
+    bbl = draw.textbbox((0, 0), left["badge"], font=fl)
+    draw.text((280 + dx_l - (bbl[2] - bbl[0]) // 2, 432 + fy), left["badge"], font=fl, fill=WHITE)
 
-    sec_val = min(2, int(local_t * 2.2))
-    draw.text((96 + dx_l, 560 + fy), f"{sec_val} Sec", font=font(FONT_SANS_BOLD, 96), fill=CYAN)
-    draw.text((96 + dx_l, 690 + fy), "Instant Reply", font=font(FONT_SANS_BOLD, 42), fill=WHITE)
+    lv = min(left["metric_target"], int(local_t * max(2, left["metric_target"])))
+    draw.text((96 + dx_l, 560 + fy), f"{left.get('metric_prefix', '')}{lv}{left.get('metric_suffix', '')}", font=fit_font(draw, f"{left.get('metric_prefix', '')}{left['metric_target']}{left.get('metric_suffix', '')}", FONT_SANS_BOLD, 88, 380), fill=CYAN)
+    draw.text((96 + dx_l, 690 + fy), left["subtitle"], font=fit_font(draw, left["subtitle"], FONT_SANS_BOLD, 42, 370), fill=WHITE)
     draw.line([(96 + dx_l, 775 + fy), (465 + dx_l, 775 + fy)], fill=CYAN, width=2)
-    for idx, line in enumerate(["24/7 auto replies", "Instant price link", "Hot leads booked", "Higher conversions"]):
+    for idx, line in enumerate(left["points"][:4]):
         if local_t >= idx * 0.25:
             y_row = 855 + idx * 145 + fy
             draw.line([(94 + dx_l, y_row + 16), (106 + dx_l, y_row + 28), (126 + dx_l, y_row + 6)], fill=CYAN, width=5)
-            f_pt = fit_font(draw, line, FONT_SANS_BOLD, 30, 325)
-            draw.text((142 + dx_l, y_row), line, font=f_pt, fill=WHITE)
+            draw.text((142 + dx_l, y_row), line, font=fit_font(draw, line, FONT_SANS_BOLD, 30, 325), fill=WHITE)
 
-    # Dim Navy-Grey Card (right - SLOW, flickers slightly like dying light)
     flicker = 0.7 if (int(local_t * 14) % 7 == 0 and local_t > 0.5) else 1.0
-    right_outline = ORANGE if flicker > 0.8 else NAVY_GRID
-    draw.rounded_rectangle((575 + dx_r, 360 + fy, WIDTH - 56 + dx_r, 1485 + fy), radius=34, fill=NAVY_DIM, outline=right_outline, width=3)
+    draw.rounded_rectangle((575 + dx_r, 360 + fy, WIDTH - 56 + dx_r, 1485 + fy), radius=34, fill=NAVY_DIM, outline=ORANGE if flicker > 0.8 else NAVY_GRID, width=3)
     draw.rounded_rectangle((605 + dx_r, 410 + fy, 994 + dx_r, 488 + fy), radius=18, fill=ORANGE_BG, outline=ORANGE, width=2)
-    f_r = fit_font(draw, "90% SLOW BRANDS", FONT_SANS_BOLD, 28, 360)
-    bb_r = draw.textbbox((0, 0), "90% SLOW BRANDS", font=f_r)
-    draw.text((799 + dx_r - (bb_r[2] - bb_r[0]) // 2, 432 + fy), "90% SLOW BRANDS", font=f_r, fill=WHITE)
+    fr = fit_font(draw, right["badge"], FONT_SANS_BOLD, 28, 360)
+    bbr = draw.textbbox((0, 0), right["badge"], font=fr)
+    draw.text((799 + dx_r - (bbr[2] - bbr[0]) // 2, 432 + fy), right["badge"], font=fr, fill=WHITE)
 
-    hrs_val = min(9, int(local_t * 5.5))
-    draw.text((615 + dx_r, 560 + fy), f"{hrs_val} Hrs", font=font(FONT_SANS_BOLD, 96), fill=ORANGE)
-    draw.text((615 + dx_r, 690 + fy), "Manual Reply", font=font(FONT_SANS_BOLD, 42), fill=DIM_TEXT)
+    rv = min(right["metric_target"], int(local_t * max(2, right["metric_target"])))
+    draw.text((615 + dx_r, 560 + fy), f"{right.get('metric_prefix', '')}{rv}{right.get('metric_suffix', '')}", font=fit_font(draw, f"{right.get('metric_prefix', '')}{right['metric_target']}{right.get('metric_suffix', '')}", FONT_SANS_BOLD, 88, 380), fill=ORANGE)
+    draw.text((615 + dx_r, 690 + fy), right["subtitle"], font=fit_font(draw, right["subtitle"], FONT_SANS_BOLD, 42, 370), fill=DIM_TEXT)
     draw.line([(615 + dx_r, 775 + fy), (984 + dx_r, 775 + fy)], fill=NAVY_GRID, width=2)
-    for idx, line in enumerate(["Midnight DMs missed", "Buyers moved on", "Zero follow-up", "Wasted ad spend"]):
+    for idx, line in enumerate(right["points"][:4]):
         if local_t >= idx * 0.25:
             y_row = 855 + idx * 145 + fy
-            f_pt = fit_font(draw, "x  " + line, FONT_SANS_BOLD, 28, 355)
-            draw.text((612 + dx_r, y_row), "x  " + line, font=f_pt, fill=DIM_TEXT)
+            txt = "x  " + line
+            draw.text((612 + dx_r, y_row), txt, font=fit_font(draw, txt, FONT_SANS_BOLD, 28, 355), fill=DIM_TEXT)
 
-    # Orange VS circle
     pulse = int(6 * math.sin(local_t * 7))
     cx, cy, r = WIDTH // 2, 920 + fy, 68 + pulse
     draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=ORANGE, outline=NAVY_DEEP, width=6)
     draw_centered_text(draw, "VS", cy - 28, font(FONT_SANS_BOLD, 50), WHITE)
 
 
-def draw_heart(draw: ImageDraw.ImageDraw, cx: int, cy: int, size: int, fill: tuple) -> None:
-    """Draw a crisp heart shape using two ellipses and a triangle polygon."""
-    r = size // 2
-    draw.ellipse((cx - size, cy - r, cx, cy + r), fill=fill)
-    draw.ellipse((cx, cy - r, cx + size, cy + r), fill=fill)
-    draw.polygon([(cx - size, cy + 1), (cx + size, cy + 1), (cx, cy + size + r // 2)], fill=fill)
-
-
-def draw_scene_3_question(draw: ImageDraw.ImageDraw, local_t: float, scene_dur: float, t: float, option_times: tuple[float, float, float]) -> None:
+def draw_scene_3_options(draw: ImageDraw.ImageDraw, data: dict, local_t: float, t: float, option_times: tuple[float, float, float]) -> None:
     fy = float_offset(t)
-    draw_heading_autofit(draw, "QUICK", "QUESTION!", 185, 66, ORANGE)
+    card = data["visual_cards"]["scene_3"]
+    draw_heading_autofit(draw, card["heading_left"], card["heading_right"], 185, 66, ORANGE)
 
     draw.rounded_rectangle((56, 300 + fy, WIDTH - 56, 610 + fy), radius=34, fill=NAVY_CARD, outline=CYAN, width=3)
-    draw_centered_text(draw, "Biggest benefit of", 380 + fy, font(FONT_SANS_BOLD, 54), WHITE)
-    draw_centered_text(draw, "DM automation?", 476 + fy, font(FONT_SANS_BOLD, 60), CYAN)
+    draw_centered_text(draw, card["question_line1"], 380 + fy, fit_font(draw, card["question_line1"], FONT_SANS_BOLD, 54, WIDTH - 160), WHITE)
+    draw_centered_text(draw, card["question_line2"], 476 + fy, fit_font(draw, card["question_line2"], FONT_SANS_BOLD, 60, WIDTH - 160), CYAN)
 
-    options = [
-        ("A", "Instant replies 24/7"),
-        ("B", "Office hours replies only"),
-        ("C", "You get more followers"),
-    ]
+    opts = [(k, data["options"][k]) for k in ("A", "B", "C")]
     t_a, t_b, t_c = option_times
-    if t >= t_c:
-        active_opt = 2
-    elif t >= t_b:
-        active_opt = 1
-    elif t >= t_a:
-        active_opt = 0
-    else:
-        active_opt = -1
+    active_opt = 2 if t >= t_c else (1 if t >= t_b else (0 if t >= t_a else -1))
     bounce = int(6 * math.sin(local_t * 8))
 
     oy = 685
-    for idx, (letter, text) in enumerate(options):
+    for idx, (letter, text) in enumerate(opts):
         is_active = (idx == active_opt)
         pad = -8 if is_active else 0
-        border = ORANGE if is_active else CYAN
-        bw = 5 if is_active else 3
-        draw.rounded_rectangle((56 + pad, oy + pad + fy, WIDTH - 56 - pad, oy + 205 - pad + fy), radius=28, fill=NAVY_MID, outline=border, width=bw)
+        draw.rounded_rectangle((56 + pad, oy + pad + fy, WIDTH - 56 - pad, oy + 205 - pad + fy), radius=28, fill=NAVY_MID, outline=ORANGE if is_active else CYAN, width=5 if is_active else 3)
         draw.rounded_rectangle((94, oy + 42 + fy, 214, oy + 162 + fy), radius=22, fill=ORANGE if is_active else CYAN)
         draw.text((130, oy + 64 + fy), letter, font=font(FONT_SANS_BOLD, 66), fill=WHITE if is_active else NAVY_DEEP)
-        draw.text((252, oy + 72 + fy), text, font=font(FONT_SANS_BOLD, 44), fill=WHITE)
+        draw.text((252, oy + 72 + fy), text, font=fit_font(draw, text, FONT_SANS_BOLD, 44, 560), fill=WHITE)
         draw.text((WIDTH - 155, oy + 62 + fy + (bounce if is_active else 0)), "?", font=font(FONT_SANS_BOLD, 68), fill=CYAN)
         if is_active:
-            # Animated cursor tap ring
             tr = 28 + int(10 * abs(math.sin(local_t * 6)))
-            cx_tap, cy_tap = WIDTH - 230, oy + 102 + fy
-            draw.ellipse((cx_tap - tr, cy_tap - tr, cx_tap + tr, cy_tap + tr), outline=CYAN_LIGHT, width=3)
+            draw.ellipse((WIDTH - 230 - tr, oy + 102 + fy - tr, WIDTH - 230 + tr, oy + 102 + fy + tr), outline=CYAN_LIGHT, width=3)
         oy += 250
 
-    # Pulsing interactive prompt pill
     draw.rounded_rectangle((310, 1440, WIDTH - 310, 1500), radius=30, fill=ORANGE_BG, outline=ORANGE, width=2)
-    draw_centered_text(draw, "TAP YOUR ANSWER", 1455, font(FONT_MONO_BOLD, 28), WHITE)
+    draw_centered_text(draw, card["prompt"], 1455, font(FONT_MONO_BOLD, 28), WHITE)
 
 
-def draw_scene_4_comment(draw: ImageDraw.ImageDraw, local_t: float, t: float) -> None:
+def draw_scene_4_comments(draw: ImageDraw.ImageDraw, data: dict, local_t: float, t: float) -> None:
     fy = float_offset(t)
-    draw_heading_autofit(draw, "DROP YOUR", "ANSWER BELOW!", 195, 58, CYAN)
+    card = data["visual_cards"]["scene_4"]
+    draw_heading_autofit(draw, card["heading_left"], card["heading_right"], 195, 58, CYAN)
 
     draw.rounded_rectangle((56, 315 + fy, WIDTH - 56, 1425 + fy), radius=34, fill=NAVY_MID, outline=CYAN, width=3)
-    draw.text((104, 368 + fy), "COMMENTS  (3)", font=font(FONT_MONO_BOLD, 34), fill=CYAN)
-    draw.text((WIDTH - 365, 372 + fy), "COMMENT A B OR C", font=font(FONT_MONO_BOLD, 24), fill=ORANGE_LIGHT)
+    draw.text((104, 368 + fy), card["header"], font=font(FONT_MONO_BOLD, 34), fill=CYAN)
+    draw.text((WIDTH - 365, 372 + fy), card["prompt"], font=font(FONT_MONO_BOLD, 24), fill=ORANGE_LIGHT)
     draw.line([(56, 434 + fy), (WIDTH - 56, 434 + fy)], fill=CYAN_DARK, width=2)
 
-    bubbles = [
-        ("A", "Alex:", "A or B, I am torn"),
-        ("M", "Maya:", "Going with B honestly"),
-        ("L", "Liam:", "Could it be C?"),
-    ]
     by = 488
-    for idx, (init, name, txt) in enumerate(bubbles):
+    for idx, c in enumerate(data["fake_comments"][:3]):
         appear = idx * 0.35
         if local_t < appear:
             by += 235
@@ -579,10 +601,9 @@ def draw_scene_4_comment(draw: ImageDraw.ImageDraw, local_t: float, t: float) ->
         dy = int((1 - b) * 45)
         draw.rounded_rectangle((100, by + dy + fy, WIDTH - 100, by + 190 + dy + fy), radius=26, fill=NAVY_CARD, outline=CYAN_DARK, width=2)
         draw.ellipse((134, by + 50 + dy + fy, 224, by + 140 + dy + fy), fill=NAVY, outline=CYAN, width=2)
-        draw.text((162, by + 68 + dy + fy), init, font=font(FONT_SANS_BOLD, 44), fill=WHITE)
-        draw.text((258, by + 44 + dy + fy), name, font=font(FONT_SANS_BOLD, 38), fill=CYAN)
-        draw.text((258, by + 102 + dy + fy), txt, font=font(FONT_SANS, 40), fill=WHITE)
-        # Drawn cyan heart floating up from comment
+        draw.text((162, by + 68 + dy + fy), c["initial"], font=font(FONT_SANS_BOLD, 44), fill=WHITE)
+        draw.text((258, by + 44 + dy + fy), f"{c['name']}:", font=font(FONT_SANS_BOLD, 38), fill=CYAN)
+        draw.text((258, by + 102 + dy + fy), c["text"], font=fit_font(draw, c["text"], FONT_SANS, 40, 580), fill=WHITE)
         hy = by + 95 + dy + fy - int((local_t * 35 + idx * 20) % 45)
         draw_heart(draw, WIDTH - 156, hy, 12, CYAN)
         by += 235
@@ -593,40 +614,38 @@ def draw_scene_4_comment(draw: ImageDraw.ImageDraw, local_t: float, t: float) ->
     pp = int(4 * math.sin(local_t * 8))
     draw.rounded_rectangle((WIDTH - 315 - pp, 1268 + fy - pp, WIDTH - 125 + pp, 1356 + fy + pp), radius=20, fill=ORANGE)
     draw.text((WIDTH - 270, 1290 + fy), "POST", font=font(FONT_SANS_BOLD, 36), fill=WHITE)
-
-    # Bouncing arrow pointing down to comment box
-    ay = 1455 + int(8 * math.sin(local_t * 8))
-    draw_centered_text(draw, "v  v  v", ay, font(FONT_MONO_BOLD, 28), ORANGE)
+    draw_centered_text(draw, "v  v  v", 1455 + int(8 * math.sin(local_t * 8)), font(FONT_MONO_BOLD, 28), ORANGE)
 
 
-def draw_scene_5_hint(draw: ImageDraw.ImageDraw, local_t: float, t: float) -> None:
+def draw_scene_5_hint(draw: ImageDraw.ImageDraw, data: dict, local_t: float, t: float) -> None:
     fy = float_offset(t)
-    draw_heading_autofit(draw, "LISTEN:", "HERE IS THE TRAP!", 195, 62, ORANGE)
+    card = data["visual_cards"]["scene_5"]
+    draw_heading_autofit(draw, card["heading_left"], card["heading_right"], 195, 62, ORANGE)
 
     draw.rounded_rectangle((56, 315 + fy, WIDTH - 56, 1465 + fy), radius=34, fill=NAVY_MID, outline=ORANGE, width=4)
-    draw.text((104, 368 + fy), "ZOOM: 1.2x MIDNIGHT DM", font=font(FONT_MONO_BOLD, 30), fill=ORANGE_LIGHT)
-    draw.text((WIDTH - 350, 370 + fy), "WAIT FOR THE TRAP", font=font(FONT_MONO_BOLD, 24), fill=CYAN)
+    draw.text((104, 368 + fy), card["header"], font=font(FONT_MONO_BOLD, 30), fill=ORANGE_LIGHT)
+    draw.text((WIDTH - 350, 370 + fy), card["prompt"], font=font(FONT_MONO_BOLD, 24), fill=CYAN)
     draw.line([(56, 434 + fy), (WIDTH - 56, 434 + fy)], fill=ORANGE, width=2)
 
     draw.rounded_rectangle((100, 515 + fy, WIDTH - 100, 815 + fy), radius=28, fill=ORANGE_BG, outline=ORANGE, width=3)
-    draw.text((144, 575 + fy), "Customer:  \"What is the price?\"", font=font(FONT_SANS_BOLD, 44), fill=WHITE)
-    draw.text((144, 675 + fy), "Sent 11:42 PM  ->  No Reply", font=font(FONT_SANS_BOLD, 40), fill=ORANGE_LIGHT)
+    draw.text((144, 575 + fy), card["box_title"], font=fit_font(draw, card["box_title"], FONT_SANS_BOLD, 44, 790), fill=WHITE)
+    draw.text((144, 675 + fy), card["box_subtitle"], font=fit_font(draw, card["box_subtitle"], FONT_SANS_BOLD, 40, 790), fill=ORANGE_LIGHT)
 
     sweep = ease_out_cubic(local_t / 0.75)
     cx = int(260 + (WIDTH // 2 - 260) * sweep)
     cy = 1125 + fy
-    pulse = int(10 * math.sin(local_t * 7))
-    r = 175 + pulse
+    r = 175 + int(10 * math.sin(local_t * 7))
     draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=NAVY_CARD, outline=ORANGE, width=10)
     draw.line([(cx + int(r * 0.7), cy + int(r * 0.7)), (cx + int(r * 1.25), cy + int(r * 1.25))], fill=ORANGE, width=24)
 
-    delay_hrs = min(9, int(local_t * 6))
-    draw_centered_text(draw, f"{delay_hrs} HRS", cy - 64, font(FONT_SANS_BOLD, 68), CYAN)
-    draw_centered_text(draw, "DELAY", cy + 20, font(FONT_SANS_BOLD, 46), WHITE)
+    cv = min(card["counter_target"], int(local_t * max(2, card["counter_target"])))
+    draw_centered_text(draw, f"{cv}{card['counter_suffix']}", cy - 64, font(FONT_SANS_BOLD, 68), CYAN)
+    draw_centered_text(draw, card["counter_label"], cy + 20, font(FONT_SANS_BOLD, 46), WHITE)
 
 
-def draw_scene_6_timeup(draw: ImageDraw.ImageDraw, local_t: float, scene_dur: float, t: float) -> None:
+def draw_scene_6_countdown(draw: ImageDraw.ImageDraw, data: dict, local_t: float, scene_dur: float, t: float) -> None:
     fy = float_offset(t)
+    card = data["visual_cards"]["scene_6"]
     progress = local_t / max(0.1, scene_dur)
     if progress < 0.22:
         badge_text, badge_col = "3", CYAN
@@ -642,30 +661,26 @@ def draw_scene_6_timeup(draw: ImageDraw.ImageDraw, local_t: float, scene_dur: fl
 
     draw.rounded_rectangle((190, 175 + fy, WIDTH - 190, 395 + fy), radius=34, fill=ORANGE_BG, outline=badge_col, width=5)
     draw_centered_text(draw, badge_text, 228 + fy, font(FONT_SANS_BOLD, 102 if len(badge_text) == 1 else 74), badge_col)
+    draw_centered_text(draw, card["subtext"], 442 + fy, font(FONT_SANS_BOLD, 42), CYAN_LIGHT)
 
-    draw_centered_text(draw, "Lock in your final answer!", 442 + fy, font(FONT_SANS_BOLD, 42), CYAN_LIGHT)
-
-    options = [
-        ("A", "Instant replies 24/7"),
-        ("B", "Office hours replies only"),
-        ("C", "You get more followers"),
-    ]
+    opts = [(k, data["options"][k]) for k in ("A", "B", "C")]
     shake = int(5 * math.sin(local_t * 28)) if progress >= 0.66 else 0
     oy = 530
-    for letter, text in options:
+    for letter, text in opts:
         draw.rounded_rectangle((56 + shake, oy + fy, WIDTH - 56 + shake, oy + 190 + fy), radius=26, fill=NAVY_MID, outline=CYAN, width=3)
         draw.rounded_rectangle((94 + shake, oy + 38 + fy, 206 + shake, oy + 150 + fy), radius=20, fill=CYAN)
         draw.text((126 + shake, oy + 58 + fy), letter, font=font(FONT_SANS_BOLD, 58), fill=NAVY_DEEP)
-        draw.text((242 + shake, oy + 64 + fy), text, font=font(FONT_SANS_BOLD, 44), fill=WHITE)
+        draw.text((242 + shake, oy + 64 + fy), text, font=fit_font(draw, text, FONT_SANS_BOLD, 44, 560), fill=WHITE)
         draw.text((WIDTH - 150 + shake, oy + 58 + fy), "?", font=font(FONT_SANS_BOLD, 62), fill=CYAN)
         oy += 225
 
     draw.rounded_rectangle((56, 1240 + fy, WIDTH - 56, 1485 + fy), radius=30, fill=NAVY_CARD, outline=CYAN, width=3)
-    draw_centered_text(draw, "Let us see how many of you", 1296 + fy, font(FONT_SANS_BOLD, 46), WHITE)
-    draw_centered_text(draw, "got it right!", 1372 + fy, font(FONT_SANS_BOLD, 54), CYAN)
+    draw_centered_text(draw, card["end_line1"], 1296 + fy, fit_font(draw, card["end_line1"], FONT_SANS_BOLD, 44, WIDTH - 160), WHITE)
+    draw_centered_text(draw, card["end_line2"], 1372 + fy, fit_font(draw, card["end_line2"], FONT_SANS_BOLD, 48, WIDTH - 160), CYAN)
 
 
 def render_reel_frames_to_mp4(
+    data: dict,
     mixed_audio: Path,
     chunks: list[dict],
     scenes: list[dict],
@@ -705,19 +720,18 @@ def render_reel_frames_to_mp4(
         draw_chrome(draw, scene_idx, total_scenes, t, duration, particles)
 
         if scene_idx == 0:
-            draw_scene_1_hook(draw, local_t, t)
+            draw_scene_1_hook(draw, data, local_t, t)
         elif scene_idx == 1:
-            draw_scene_2_challenge(draw, local_t, t)
+            draw_scene_2_vs(draw, data, local_t, t)
         elif scene_idx == 2:
-            draw_scene_3_question(draw, local_t, scene_dur, t, option_times)
+            draw_scene_3_options(draw, data, local_t, t, option_times)
         elif scene_idx == 3:
-            draw_scene_4_comment(draw, local_t, t)
+            draw_scene_4_comments(draw, data, local_t, t)
         elif scene_idx == 4:
-            draw_scene_5_hint(draw, local_t, t)
+            draw_scene_5_hint(draw, data, local_t, t)
         else:
-            draw_scene_6_timeup(draw, local_t, scene_dur, t)
+            draw_scene_6_countdown(draw, data, local_t, scene_dur, t)
 
-        # Separate transparent caption layer each frame (zero ghosting / overlap)
         cap_layer = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
         cap_draw = ImageDraw.Draw(cap_layer, "RGBA")
         draw_caption_pill(cap_draw, chunks, t)
@@ -732,23 +746,30 @@ def render_reel_frames_to_mp4(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="NeuroGrid Media US/EU English Reel Generator.")
-    parser.add_argument("--topic", default="DM automation")
-    parser.add_argument("--model", default="base")
+    parser = argparse.ArgumentParser(description="NeuroGrid Media JSON-driven US/EU English Reel Generator.")
+    parser.add_argument("--script-json", default=str(REPO_DIR / "approved_script.json"), help="Path to approved_script.json")
+    parser.add_argument("--model", default="base", help="faster-whisper model size")
     args = parser.parse_args()
 
-    scene_sentences = [
-        "Nine out of ten businesses lose customers right inside their DMs!",
-        "Smart brands reply in two seconds, the rest sleep for nine hours.",
-        "So what is the biggest benefit of DM automation? A, instant replies twenty four seven. B, replies only in office hours. C, you get more followers.",
-        "Drop your answer in the comments right now!",
-        "Listen closely, a nine hour delay on a midnight message, that is the real trap!",
-        "Time is up! Let us see how many of you got it right!",
-    ]
-    full_script = " ".join(scene_sentences)
+    json_path = Path(args.script_json)
+    if not json_path.exists():
+        raise FileNotFoundError(f"Script JSON not found: {json_path}")
 
+    data = json.loads(json_path.read_text(encoding="utf-8"))
+    validate_script_json(data)
+
+    # Archive record copy under scripts/YYYY-MM-DD_topic.json
+    SCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
+    slug = re.sub(r"[^a-z0-9]+", "_", data["topic"].lower()).strip("_")[:40]
+    archive_path = SCRIPTS_DIR / f"{data['date']}_{slug}.json"
+    if not archive_path.exists():
+        shutil.copy2(json_path, archive_path)
+
+    scene_sentences = data["scene_lines"]
+    full_script = " ".join(scene_sentences)
     output_path = get_next_output_path(EXPORT_DIR)
-    print(f"[1/6] Output target: {output_path}")
+    print(f"[1/6] Script: {json_path} | Topic: {data['topic']}")
+    print(f"      Output target: {output_path}")
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
@@ -760,7 +781,7 @@ def main() -> int:
         print(f"[2/6] Generating single TTS file ({VOICE}, {RATE}, {PITCH})...")
         asyncio.run(generate_tts(full_script, raw_tts))
 
-        print("[3/6] Trimming silences > 0.25s with 0.15s start & 0.20s end padding...")
+        print("[3/6] Trimming silences > 0.18s with 0.15s start & 0.20s end padding...")
         trim_silence_and_pad(raw_tts, trimmed_wav)
         duration = get_media_duration(trimmed_wav)
 
@@ -773,7 +794,6 @@ def main() -> int:
         for sc in scenes:
             print(f"  Scene {sc['scene']:02d} [{sc['start']:.2f}s -> {sc['end']:.2f}s]: {sc['sentence']}")
 
-        # Exact whisper timestamps for options A, B, C in Scene 3
         s3_words = [w for w in mapped_words if w.get("scene") == 2]
         t_a = next((w["start"] for w in s3_words if w["word"].strip(",.").upper() == "A"), scenes[2]["start"] + 2.0)
         t_b = next((w["start"] for w in s3_words if w["word"].strip(",.").upper() == "B"), scenes[2]["start"] + 4.0)
@@ -785,17 +805,17 @@ def main() -> int:
         generate_bgm_loop(duration, bgm_wav)
         mix_audio_with_ducking(trimmed_wav, bgm_wav, mixed_m4a)
 
-        print("[6/6] Rendering US/EU English 6-scene interactive video (1080x1920, 30fps)...")
-        render_reel_frames_to_mp4(mixed_m4a, chunks, scenes, option_times, duration, output_path)
+        print("[6/6] Rendering JSON-driven 6-scene interactive video (1080x1920, 30fps)...")
+        render_reel_frames_to_mp4(data, mixed_audio=mixed_m4a, chunks=chunks, scenes=scenes, option_times=option_times, duration=duration, output_mp4=output_path)
 
     final_duration = get_media_duration(output_path)
     size_bytes = output_path.stat().st_size
     longest_gap, all_gaps = detect_longest_silence(output_path)
 
     report = {
-        "profile": "US/EU English",
+        "profile": "US/EU English (JSON-driven)",
         "voice": f"{VOICE} ({RATE}, {PITCH})",
-        "topic": args.topic,
+        "topic": data["topic"],
         "file": str(output_path),
         "duration_seconds": round(final_duration, 2),
         "file_size_mb": round(size_bytes / (1024 * 1024), 2),

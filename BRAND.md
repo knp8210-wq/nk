@@ -77,3 +77,11 @@
   3. Commit and push `topics.xlsx`, `BRAND.md`, and the new reel to GitHub.
 - **Manual Rows:** Never pick `Manual` rows unless the user explicitly names them.
 - **US/EU Posting Time Conversion:** Sheet times are IST (UTC+5:30). To land at **7:00 PM US Eastern (EST, UTC-5)**, post at **5:30 AM IST the next day**.
+
+---
+
+## Permanent JSON-Driven Architecture Rule
+
+- **Script Always From JSON, Nothing Hardcoded:** `generate_reel_en.py` reads 100% of its data from `approved_script.json` (`date`, `topic`, `title`, `hook_lines`, `scene_lines`, `options`, `fake_comments`, `visual_cards`, `cta`, `caption`, `hashtags`). Zero hardcoded scripts, hooks, options, comments, or card text in code.
+- **Record Archive:** Every approved script is archived under `scripts/YYYY-MM-DD_topic.json`.
+- **Pre-Render Safety Check:** Title words must match topic words. If the topic is not DM automation, any occurrence of `DM`, `DMs`, `inbox`, `midnight`, or `reply delay` halts rendering immediately.
