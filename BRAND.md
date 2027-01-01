@@ -40,3 +40,22 @@
 - **Pool:** `AI se reel`, `logo design galti`, `posting time myth`, `caption`, `DM automation`, `ad budget waste`, `Canva vs designer`, `hashtag myth`, `Google Maps ranking`, `WhatsApp automation`.
 - **Used Topics:**
   - `DM automation` (`Export/reel_003.mp4`, `Export/reel_004.mp4`, `Export/reel_005.mp4`)
+
+---
+
+## US/EU English Profile (`generate_reel_en.py`)
+
+- **Language & Voice:** Full American English. `edge-tts` voice **`en-US-ChristopherNeural`**, rate **`+12%`**, pitch **`+2Hz`**. Single TTS file per script.
+- **Strict 60/30/10 Color Theme (NO green, red, yellow, or pink anywhere):**
+  - **60% Deep Navy:** `#00005C` (with depth shades `#00003A`, `#06064A`, `#0A0A7A`).
+  - **30% Cyan:** `#2FD9E0` (borders, headings accent, option badges, caption highlight, progress, icons, glows). Light cyan text `#CFF7FA`.
+  - **10% Orange:** `#FF5500` (with `#FF8A3D` gradient end — hook card border & key words, CTA button, countdown, trap highlight, VS circle).
+- **Interactive Motion Graphics (6 scenes):**
+  - **Scene 1 (Hook):** Notification banners drop from top with bounce, unread badge counts `1→4`, orange pulse ring, clock spins from `11:42 PM` to `8:30 AM`.
+  - **Scene 2 (VS):** Cards slide in and bump with small shake, counters count up, checkmarks draw stroke-by-stroke, dim side flickers.
+  - **Scene 3 (Question):** Staggered options, animated cursor ring taps each option as spoken, bouncing `?`, pulsing `"TAP YOUR ANSWER"` pill.
+  - **Scene 4 (Comment):** Comment bubbles pop in with scale bounce, floating hearts, typing `"Answer: |"` (never leaks A/B/C), pulsing orange `POST` button, bouncing arrow pointing down, `"COMMENT A B OR C"` prompt.
+  - **Scene 5 (Hint):** Magnifier sweeps across card, locks & zooms `1.2x` on delay, pulsing orange ring, delay counter `0→9 HRS` with tick marks, `"WAIT FOR THE TRAP"` badge.
+  - **Scene 6 (Time Up):** Countdown `3→2→1` with shrinking ring & orange edge flash, subtle option shake, final card slides up.
+- **Used Topics (US/EU):**
+  - `DM automation` (`Export/reel_007.mp4`)
