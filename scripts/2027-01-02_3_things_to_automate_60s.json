@@ -1,0 +1,106 @@
+{
+  "date": "2027-01-02",
+  "topic": "3 things to automate in your business (12-scene 60s list reel)",
+  "title": "3 THINGS TO AUTOMATE THIS WEEK!",
+  "format": "list_12_scene",
+  "cta": "Comment Neurogrid for the setup checklist, and follow us for day three!",
+  "scenes": [
+    {
+      "id": 1,
+      "beat": "hook",
+      "line": "Most small businesses burn ten hours a week doing work a simple system handles.",
+      "card_title": "10 HOURS LOST",
+      "card_subtitle": "EVERY SINGLE WEEK",
+      "metric": "10 HRS/WK"
+    },
+    {
+      "id": 2,
+      "beat": "problem",
+      "line": "Replying late, chasing leads, and forgetting follow-ups quietly cost you paying customers every day.",
+      "items": ["Late replies lose buyers", "Manual lead chasing", "Forgotten follow-ups"]
+    },
+    {
+      "id": 3,
+      "beat": "promise",
+      "line": "Here are three things you can automate this week, with zero coding needed.",
+      "items": ["DM Replies", "Lead Follow-Up", "Review Requests"]
+    },
+    {
+      "id": 4,
+      "beat": "title_card",
+      "number": "01",
+      "line": "Number one, instant DM replies that answer questions while you sleep.",
+      "title": "DM REPLIES",
+      "subtitle": "Answer instantly, 24/7"
+    },
+    {
+      "id": 5,
+      "beat": "demo_flow",
+      "line": "When someone messages price or link, your system replies in two seconds automatically.",
+      "from_label": "NEW MESSAGE",
+      "from_text": "\"Price & link?\"",
+      "to_label": "AUTO REPLY",
+      "to_text": "Sent in 2 sec!"
+    },
+    {
+      "id": 6,
+      "beat": "title_card",
+      "number": "02",
+      "line": "Number two, automated lead follow-up that keeps every warm prospect engaged.",
+      "title": "LEAD FOLLOW-UP",
+      "subtitle": "Never let warm leads go cold"
+    },
+    {
+      "id": 7,
+      "beat": "demo_hook",
+      "line": "A quick reminder goes out automatically. But number three is the one nobody does.",
+      "from_label": "DAY 1 LEAD",
+      "from_text": "Interested",
+      "to_label": "DAY 3 REMINDER",
+      "to_text": "Auto Follow-Up",
+      "hook_badge": "WAIT FOR #3 — NOBODY DOES THIS!"
+    },
+    {
+      "id": 8,
+      "beat": "title_card",
+      "number": "03",
+      "line": "Number three, automatic review requests sent right after a happy purchase.",
+      "title": "REVIEW REQUESTS",
+      "subtitle": "Turn wins into 5-star proof"
+    },
+    {
+      "id": 9,
+      "beat": "demo_flow",
+      "line": "A simple thank-you message drops a review link while the win is fresh.",
+      "from_label": "ORDER DONE",
+      "from_text": "Happy Client",
+      "to_label": "REVIEW LINK",
+      "to_text": "Sent Instantly!"
+    },
+    {
+      "id": 10,
+      "beat": "quiz",
+      "line": "Which one would you set up first? A, DMs. B, follow-ups. C, reviews.",
+      "options": {
+        "A": "DM replies",
+        "B": "Lead follow-ups",
+        "C": "Review requests"
+      }
+    },
+    {
+      "id": 11,
+      "beat": "recap",
+      "line": "All three together save ten hours weekly and stop warm leads slipping away.",
+      "items": ["DM Replies — 2 sec auto", "Lead Follow-Up — zero missed", "Review Requests — 5-star proof"],
+      "counter_target": 10,
+      "counter_label": "HRS SAVED / WEEK"
+    },
+    {
+      "id": 12,
+      "beat": "cta",
+      "line": "Comment Neurogrid for the setup checklist, and follow us for day three!",
+      "cta_button": "COMMENT 'Neurogrid'",
+      "cta_sub": "Follow for Day 3"
+    }
+  ]
+}

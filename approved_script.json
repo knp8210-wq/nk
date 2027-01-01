@@ -1,108 +1,106 @@
 {
   "date": "2027-01-02",
-  "topic": "3 things to automate in your business this week",
+  "topic": "3 things to automate in your business (12-scene 60s list reel)",
   "title": "3 THINGS TO AUTOMATE THIS WEEK!",
-  "hook_lines": [
-    "3 THINGS TO AUTOMATE",
-    "IN YOUR BUSINESS!"
-  ],
-  "scene_lines": [
-    "Future you will thank you for automating these three things this week!",
-    "Smart owners automate lead replies, customer messages, and weekly posts, while the rest do it manually.",
-    "So which one saves you the most time? A, instant lead replies. B, automated messages. C, scheduled weekly posts.",
-    "Drop your pick in the comments right now!",
-    "Listen closely, most owners lose warm leads before they even open the notification!",
-    "Time is up! Comment START and we will suggest your first automation."
-  ],
-  "options": {
-    "A": "Instant lead replies",
-    "B": "Automated messages",
-    "C": "Scheduled weekly posts"
-  },
-  "fake_comments": [
-    { "initial": "A", "name": "Alex", "text": "A or B, tough choice!" },
-    { "initial": "M", "name": "Maya", "text": "Going with C honestly" },
-    { "initial": "L", "name": "Liam", "text": "Could it be B?" }
-  ],
-  "visual_cards": {
-    "scene_1": {
-      "type": "inbox_list",
-      "header": "WEEKLY TASKS  (4 OPEN)",
-      "clock_start": "09:00 AM",
-      "rows": [
-        { "initial": "L", "title": "Lead Form", "subtitle": "New inquiry waiting", "meta": "10 min ago", "status": "Manual" },
-        { "initial": "M", "title": "Client Msg", "subtitle": "Asked for pricing", "meta": "2 hrs ago", "status": "Delayed" },
-        { "initial": "P", "title": "Weekly Post", "subtitle": "Draft not scheduled", "meta": "Today", "status": "Pending" },
-        { "initial": "F", "title": "Follow-Up", "subtitle": "Quote sent Tuesday", "meta": "Overdue", "status": "Missed" }
-      ]
+  "format": "list_12_scene",
+  "cta": "Comment Neurogrid for the setup checklist, and follow us for day three!",
+  "scenes": [
+    {
+      "id": 1,
+      "beat": "hook",
+      "line": "Most small businesses burn ten hours a week doing work a simple system handles.",
+      "card_title": "10 HOURS LOST",
+      "card_subtitle": "EVERY SINGLE WEEK",
+      "metric": "10 HRS/WK"
     },
-    "scene_2": {
-      "type": "vs_card",
-      "heading_left": "AUTOMATED",
-      "heading_right": "VS MANUAL WORK",
-      "subheading": "Save hours every single week",
-      "left": {
-        "badge": "SMART SYSTEMS",
-        "metric_prefix": "",
-        "metric_target": 10,
-        "metric_suffix": " Hrs",
-        "subtitle": "Saved Weekly",
-        "points": [
-          "Instant lead replies",
-          "Auto message flows",
-          "Posts scheduled ahead",
-          "Zero missed follow-ups"
-        ]
-      },
-      "right": {
-        "badge": "MANUAL GRIND",
-        "metric_prefix": "",
-        "metric_target": 3,
-        "metric_suffix": " Tasks",
-        "subtitle": "Eating Your Day",
-        "points": [
-          "Slow form responses",
-          "Repetitive typing",
-          "Inconsistent posting",
-          "Lost warm leads"
-        ]
+    {
+      "id": 2,
+      "beat": "problem",
+      "line": "Replying late, chasing leads, and forgetting follow-ups quietly cost you paying customers every day.",
+      "items": ["Late replies lose buyers", "Manual lead chasing", "Forgotten follow-ups"]
+    },
+    {
+      "id": 3,
+      "beat": "promise",
+      "line": "Here are three things you can automate this week, with zero coding needed.",
+      "items": ["DM Replies", "Lead Follow-Up", "Review Requests"]
+    },
+    {
+      "id": 4,
+      "beat": "title_card",
+      "number": "01",
+      "line": "Number one, instant DM replies that answer questions while you sleep.",
+      "title": "DM REPLIES",
+      "subtitle": "Answer instantly, 24/7"
+    },
+    {
+      "id": 5,
+      "beat": "demo_flow",
+      "line": "When someone messages price or link, your system replies in two seconds automatically.",
+      "from_label": "NEW MESSAGE",
+      "from_text": "\"Price & link?\"",
+      "to_label": "AUTO REPLY",
+      "to_text": "Sent in 2 sec!"
+    },
+    {
+      "id": 6,
+      "beat": "title_card",
+      "number": "02",
+      "line": "Number two, automated lead follow-up that keeps every warm prospect engaged.",
+      "title": "LEAD FOLLOW-UP",
+      "subtitle": "Never let warm leads go cold"
+    },
+    {
+      "id": 7,
+      "beat": "demo_hook",
+      "line": "A quick reminder goes out automatically. But number three is the one nobody does.",
+      "from_label": "DAY 1 LEAD",
+      "from_text": "Interested",
+      "to_label": "DAY 3 REMINDER",
+      "to_text": "Auto Follow-Up",
+      "hook_badge": "WAIT FOR #3 — NOBODY DOES THIS!"
+    },
+    {
+      "id": 8,
+      "beat": "title_card",
+      "number": "03",
+      "line": "Number three, automatic review requests sent right after a happy purchase.",
+      "title": "REVIEW REQUESTS",
+      "subtitle": "Turn wins into 5-star proof"
+    },
+    {
+      "id": 9,
+      "beat": "demo_flow",
+      "line": "A simple thank-you message drops a review link while the win is fresh.",
+      "from_label": "ORDER DONE",
+      "from_text": "Happy Client",
+      "to_label": "REVIEW LINK",
+      "to_text": "Sent Instantly!"
+    },
+    {
+      "id": 10,
+      "beat": "quiz",
+      "line": "Which one would you set up first? A, DMs. B, follow-ups. C, reviews.",
+      "options": {
+        "A": "DM replies",
+        "B": "Lead follow-ups",
+        "C": "Review requests"
       }
     },
-    "scene_3": {
-      "type": "option_rows",
-      "heading_left": "QUICK",
-      "heading_right": "QUESTION!",
-      "question_line1": "Which one saves you",
-      "question_line2": "the most time?",
-      "prompt": "TAP YOUR ANSWER"
+    {
+      "id": 11,
+      "beat": "recap",
+      "line": "All three together save ten hours weekly and stop warm leads slipping away.",
+      "items": ["DM Replies — 2 sec auto", "Lead Follow-Up — zero missed", "Review Requests — 5-star proof"],
+      "counter_target": 10,
+      "counter_label": "HRS SAVED / WEEK"
     },
-    "scene_4": {
-      "type": "comment_card",
-      "heading_left": "DROP YOUR",
-      "heading_right": "PICK BELOW!",
-      "header": "COMMENTS  (3)",
-      "prompt": "COMMENT A B OR C"
-    },
-    "scene_5": {
-      "type": "hint_card",
-      "heading_left": "LISTEN:",
-      "heading_right": "HERE IS THE TRAP!",
-      "header": "ZOOM: 1.2x LEAD LOSS",
-      "prompt": "WAIT FOR THE TRAP",
-      "box_title": "New Lead: \"Ready to book!\"",
-      "box_subtitle": "Opened too late  ->  Lead gone",
-      "counter_target": 5,
-      "counter_suffix": " HRS",
-      "counter_label": "LATE"
-    },
-    "scene_6": {
-      "type": "countdown",
-      "subtext": "Lock in your final pick!",
-      "end_line1": "Comment 'START' and we will",
-      "end_line2": "suggest your first automation!"
+    {
+      "id": 12,
+      "beat": "cta",
+      "line": "Comment Neurogrid for the setup checklist, and follow us for day three!",
+      "cta_button": "COMMENT 'Neurogrid'",
+      "cta_sub": "Follow for Day 3"
     }
-  },
-  "cta": "Comment 'START' and we'll suggest your first automation.",
-  "caption": "Not a new you, just fewer repetitive tasks. Automate these 3 and reclaim hours every week. Which one would save you the most time? Tell us below.",
-  "hashtags": "#AIAutomation #BusinessAutomation #SmallBusinessTips #NewYear2027 #Productivity #NeuroGridMedia"
+  ]
 }
