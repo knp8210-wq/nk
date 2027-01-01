@@ -110,4 +110,5 @@
     9. Thing 3 visual demo card
     10. Quick quiz (options A, B, C)
     11. Recap (all 3 in one card with tick marks)
-    12. CTA (`comment GUIDE`, follow for day 3)
+    12. CTA (`Comment Neurogrid`, follow for day 3)
+- **Permanent CTA Rule:** The CTA in every reel is **always** `Comment Neurogrid` (never `GUIDE` or other keywords unless the user explicitly overrides it).
