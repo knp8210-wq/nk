@@ -86,13 +86,22 @@ def fit_font(draw: ImageDraw.ImageDraw, text: str, path: str, max_size: int, max
     return font(path, 24)
 
 
+BANNED_VO_WORDS = ("हिंट", "टाइम अप", "परसेंट")
+
+
 def validate_devanagari_voiceover(text: str) -> None:
-    """Stop if voiceover script contains any English letter A-Z/a-z or digit 0-9."""
+    """Stop if voiceover script contains any English letter, digit, or banned word."""
     matches = sorted(set(FORBIDDEN_VO_RE.findall(text)))
     if matches:
         raise ValueError(
             f"Voiceover safety check failed! Found English letters/digits: {matches}. "
             "Write 100% Devanagari with numbers as spoken words."
+        )
+    found_banned = [w for w in BANNED_VO_WORDS if w in text]
+    if found_banned:
+        raise ValueError(
+            f"Voiceover contains banned words that TTS mispronounces: {found_banned}. "
+            "Use शुद्ध हिंदी: 'ध्यान से सुनो', 'समय ख़तम', 'हर दस में से नौ'."
         )
 
 
@@ -371,10 +380,7 @@ def draw_caption_pill(draw: ImageDraw.ImageDraw, chunks: list[dict], t: float) -
     if not active:
         return
 
-    pop_t = min(1.0, max(0.0, (t - active["start"]) / 0.10))
-    scale = 1.0 + 0.04 * (1.0 - pop_t)
-    f_size = int(round(48 * scale))
-    f_cap = font(FONT_SANS_BOLD, f_size)
+    f_cap = font(FONT_SANS_BOLD, 48)
 
     words = active["words"]
     full_str = " ".join(w["word"] for w in words)
@@ -529,12 +535,12 @@ def draw_scene_3_question(draw: ImageDraw.ImageDraw, local_t: float, scene_dur: 
     for idx, (letter, text) in enumerate(options):
         is_active = (idx == active_opt)
         pad = -8 if is_active else 0
-        border_col = GREEN if is_active else BLUE
+        border_col = YELLOW if is_active else BLUE
         bw = 5 if is_active else 3
         draw.rounded_rectangle((56 + pad, oy + pad, WIDTH - 56 - pad, oy + 215 - pad), radius=28, fill=CARD_DARK, outline=border_col, width=bw)
-        draw.rounded_rectangle((94, oy + 46, 214, oy + 166), radius=22, fill=GREEN if is_active else BLUE)
-        draw.text((130, oy + 68), letter, font=font(FONT_SANS_BOLD, 66), fill=WHITE)
-        draw.text((252, oy + 78), text, font=font(FONT_SANS_BOLD, 46), fill=GREEN if is_active else WHITE)
+        draw.rounded_rectangle((94, oy + 46, 214, oy + 166), radius=22, fill=YELLOW if is_active else BLUE)
+        draw.text((130, oy + 68), letter, font=font(FONT_SANS_BOLD, 66), fill=BG_DARK if is_active else WHITE)
+        draw.text((252, oy + 78), text, font=font(FONT_SANS_BOLD, 46), fill=YELLOW if is_active else WHITE)
         draw.text((WIDTH - 155, oy + 66 + (bounce if is_active else 0)), "?", font=font(FONT_SANS_BOLD, 70), fill=YELLOW)
         oy += 265
 
@@ -566,11 +572,10 @@ def draw_scene_4_comment(draw: ImageDraw.ImageDraw, local_t: float) -> None:
         draw.text((258, by + 110 + dy), txt, font=font(FONT_SANS, 40), fill=WHITE)
         by += 250
 
-    # Animated typing "A" + blinking cursor + pulsing POST button
-    typed = "A" if local_t > 1.0 else ""
+    # Typing stops at "Answer:" with blinking cursor (never type A, B, or C)
     cursor = "|" if int(local_t * 3) % 2 == 0 else ""
     draw.rounded_rectangle((100, 1295, WIDTH - 100, 1435), radius=30, fill=BG_DARK, outline=GREEN, width=3)
-    draw.text((142, 1338), f"Answer: {typed}{cursor}", font=font(FONT_SANS_BOLD, 44), fill=WHITE)
+    draw.text((142, 1338), f"Answer: {cursor}", font=font(FONT_SANS_BOLD, 44), fill=WHITE)
     pp = int(4 * math.sin(local_t * 8))
     draw.rounded_rectangle((WIDTH - 315 - pp, 1320 - pp, WIDTH - 125 + pp, 1408 + pp), radius=20, fill=GREEN)
     draw.text((WIDTH - 270, 1342), "POST", font=font(FONT_SANS_BOLD, 36), fill=BG_DARK)

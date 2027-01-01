@@ -5,9 +5,9 @@
 - **Rendering Method:** Render every frame with **Python Pillow** at `1080x1920`, `30fps`, then encode to MP4 with `ffmpeg`. Never use `ffmpeg drawtext` for graphics.
 - **Voiceover Script — 100% Devanagari Only:**
   - Zero English letters (`A-Z`, `a-z`) and zero digits (`0-9`) in the voiceover script. Enforced by `validate_devanagari_voiceover()` in code before calling TTS.
-  - Every English word written in Devanagari sound: `हिंट`, `टाइम अप`, `परसेंट`, `ऑप्शन`, `कमेंट`, `फॉलोवर्स`, `ऑफिस ऑवर्स`, `इंस्टेंट रिप्लाई`, `डीएम`, `बिज़नेस`, `कस्टमर`, `स्मार्ट`, `ब्रांड्स`, `सेकंड`, `आंसर`, `मैसेज`, `डिले`, `ट्रैप`.
+  - **Banned Spoken Words:** Never use `Hint` / `हिंट`, `Time up` / `टाइम अप`, or `percent` / `परसेंट` in voiceover. Always replace with pure Hindi: `Dhyaan se suno` (`ध्यान से सुनो`), `Samay khatam` (`समय ख़तम`), `har das me se nau` (`हर दस में से नौ`).
   - Correct Hindi grammar: `रहे हैं`, `देते हैं`, `सोते हैं`, `निकलते हैं` (never `hai` with plural).
-  - Numbers as spoken words (`नब्बे`, `दस`, `नौ`, `दो`).
+  - Numbers as spoken words (`दस`, `नौ`, `दो`).
   - 6 full natural sentences, 1 per scene, max 1 comma per sentence.
 - **Caption Script — Roman Hinglish Only:**
   - ASCII letters, numbers, and basic punctuation only (`validate_ascii_captions()`).
@@ -16,7 +16,8 @@
 - **Silence Trimming & Padding:** Trim only silence longer than **`0.35s`** using `ffmpeg silenceremove`. Keep **`0.15s` start padding** and **`0.20s` end padding**.
 - **Background Music Ducking:** Soft calm loop synthesized with `ffmpeg` at **`-28dB`**, ducked via `sidechaincompress`.
 - **Word- & Sentence-Synced Timing:** Use `faster-whisper` (`language="hi"`) ONLY for timestamps. Scene boundaries strictly follow sentence start timestamps; previous sentence caption finishes before scene changes.
-- **Captions:** Pill centered at **`84%` height**, fixed font size, auto-fit width with **`40px` padding both sides**, hard cut only (zero fade, zero slide, zero overlap), tiny pop scale `1.0 -> 1.04` on new caption. Active spoken word green (`#22C55E`), rest white.
+- **Captions:** Pill centered at **`84%` height**, fixed font size (`48px`), auto-fit width with **`40px` padding both sides**, hard cut only (zero fade, zero slide, zero pop scale, zero overlap), drawn last on top layer. Active spoken word green (`#22C55E`), rest white.
+- **Answer Leak Prevention:** Active option highlight while speaking must be **blue or yellow** glow (never green). Comment box typing stops at `"Answer:"` with blinking cursor (never types `A`, `B`, or `C`).
 - **Headings:** Auto-shrink font so every heading fits inside `1080px` with **`60px` margin on both sides**.
 - **Text Labels Only:** Never draw empty colored bars in inbox rows or on VS cards. Always render crisp dark-filled pills with readable text labels (`No Reply`, `9 Hrs Late`, `Seen`, `Pending`, `10% SMART BRANDS`, `90% SLOW BRANDS`).
 
