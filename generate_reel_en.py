@@ -119,7 +119,7 @@ def trim_silence_and_pad(input_audio: Path, output_wav: Path) -> None:
     af_filter = (
         "silenceremove="
         "start_periods=1:start_duration=0.05:start_threshold=-40dB:"
-        "stop_periods=-1:stop_duration=0.25:stop_threshold=-40dB,"
+        "stop_periods=-1:stop_duration=0.18:stop_threshold=-38dB,"
         "areverse,"
         "silenceremove=start_periods=1:start_duration=0.05:start_threshold=-40dB,"
         "areverse,"
@@ -469,10 +469,10 @@ def draw_scene_2_challenge(draw: ImageDraw.ImageDraw, local_t: float, t: float) 
     draw.line([(96 + dx_l, 775 + fy), (465 + dx_l, 775 + fy)], fill=CYAN, width=2)
     for idx, line in enumerate(["24/7 auto replies", "Instant price link", "Hot leads booked", "Higher conversions"]):
         if local_t >= idx * 0.25:
-            # Stroke checkmark
             y_row = 855 + idx * 145 + fy
-            draw.line([(98 + dx_l, y_row + 18), (110 + dx_l, y_row + 30), (132 + dx_l, y_row + 6)], fill=CYAN, width=5)
-            draw.text((150 + dx_l, y_row), line, font=font(FONT_SANS_BOLD, 32), fill=WHITE)
+            draw.line([(94 + dx_l, y_row + 16), (106 + dx_l, y_row + 28), (126 + dx_l, y_row + 6)], fill=CYAN, width=5)
+            f_pt = fit_font(draw, line, FONT_SANS_BOLD, 30, 325)
+            draw.text((142 + dx_l, y_row), line, font=f_pt, fill=WHITE)
 
     # Dim Navy-Grey Card (right - SLOW, flickers slightly like dying light)
     flicker = 0.7 if (int(local_t * 14) % 7 == 0 and local_t > 0.5) else 1.0
@@ -489,7 +489,9 @@ def draw_scene_2_challenge(draw: ImageDraw.ImageDraw, local_t: float, t: float) 
     draw.line([(615 + dx_r, 775 + fy), (984 + dx_r, 775 + fy)], fill=NAVY_GRID, width=2)
     for idx, line in enumerate(["Midnight DMs missed", "Buyers moved on", "Zero follow-up", "Wasted ad spend"]):
         if local_t >= idx * 0.25:
-            draw.text((615 + dx_r, 855 + idx * 145 + fy), "x  " + line, font=font(FONT_SANS_BOLD, 31), fill=DIM_TEXT)
+            y_row = 855 + idx * 145 + fy
+            f_pt = fit_font(draw, "x  " + line, FONT_SANS_BOLD, 28, 355)
+            draw.text((612 + dx_r, y_row), "x  " + line, font=f_pt, fill=DIM_TEXT)
 
     # Orange VS circle
     pulse = int(6 * math.sin(local_t * 7))
@@ -498,7 +500,15 @@ def draw_scene_2_challenge(draw: ImageDraw.ImageDraw, local_t: float, t: float) 
     draw_centered_text(draw, "VS", cy - 28, font(FONT_SANS_BOLD, 50), WHITE)
 
 
-def draw_scene_3_question(draw: ImageDraw.ImageDraw, local_t: float, scene_dur: float, t: float) -> None:
+def draw_heart(draw: ImageDraw.ImageDraw, cx: int, cy: int, size: int, fill: tuple) -> None:
+    """Draw a crisp heart shape using two ellipses and a triangle polygon."""
+    r = size // 2
+    draw.ellipse((cx - size, cy - r, cx, cy + r), fill=fill)
+    draw.ellipse((cx, cy - r, cx + size, cy + r), fill=fill)
+    draw.polygon([(cx - size, cy + 1), (cx + size, cy + 1), (cx, cy + size + r // 2)], fill=fill)
+
+
+def draw_scene_3_question(draw: ImageDraw.ImageDraw, local_t: float, scene_dur: float, t: float, option_times: tuple[float, float, float]) -> None:
     fy = float_offset(t)
     draw_heading_autofit(draw, "QUICK", "QUESTION!", 185, 66, ORANGE)
 
@@ -511,8 +521,15 @@ def draw_scene_3_question(draw: ImageDraw.ImageDraw, local_t: float, scene_dur: 
         ("B", "Office hours replies only"),
         ("C", "You get more followers"),
     ]
-    prog = local_t / max(0.1, scene_dur)
-    active_opt = 0 if prog < 0.36 else (1 if prog < 0.68 else 2)
+    t_a, t_b, t_c = option_times
+    if t >= t_c:
+        active_opt = 2
+    elif t >= t_b:
+        active_opt = 1
+    elif t >= t_a:
+        active_opt = 0
+    else:
+        active_opt = -1
     bounce = int(6 * math.sin(local_t * 8))
 
     oy = 685
@@ -565,9 +582,9 @@ def draw_scene_4_comment(draw: ImageDraw.ImageDraw, local_t: float, t: float) ->
         draw.text((162, by + 68 + dy + fy), init, font=font(FONT_SANS_BOLD, 44), fill=WHITE)
         draw.text((258, by + 44 + dy + fy), name, font=font(FONT_SANS_BOLD, 38), fill=CYAN)
         draw.text((258, by + 102 + dy + fy), txt, font=font(FONT_SANS, 40), fill=WHITE)
-        # Floating small cyan dot icon (heart proxy matching strict palette)
-        hy = by + 70 + dy + fy - int((local_t * 35 + idx * 20) % 45)
-        draw.ellipse((WIDTH - 165, hy, WIDTH - 145, hy + 20), fill=ORANGE)
+        # Drawn cyan heart floating up from comment
+        hy = by + 95 + dy + fy - int((local_t * 35 + idx * 20) % 45)
+        draw_heart(draw, WIDTH - 156, hy, 12, CYAN)
         by += 235
 
     cursor = "|" if int(local_t * 3) % 2 == 0 else ""
@@ -652,6 +669,7 @@ def render_reel_frames_to_mp4(
     mixed_audio: Path,
     chunks: list[dict],
     scenes: list[dict],
+    option_times: tuple[float, float, float],
     duration: float,
     output_mp4: Path,
 ) -> None:
@@ -691,7 +709,7 @@ def render_reel_frames_to_mp4(
         elif scene_idx == 1:
             draw_scene_2_challenge(draw, local_t, t)
         elif scene_idx == 2:
-            draw_scene_3_question(draw, local_t, scene_dur, t)
+            draw_scene_3_question(draw, local_t, scene_dur, t, option_times)
         elif scene_idx == 3:
             draw_scene_4_comment(draw, local_t, t)
         elif scene_idx == 4:
@@ -699,8 +717,12 @@ def render_reel_frames_to_mp4(
         else:
             draw_scene_6_timeup(draw, local_t, scene_dur, t)
 
-        # Draw captions LAST on top layer
-        draw_caption_pill(draw, chunks, t)
+        # Separate transparent caption layer each frame (zero ghosting / overlap)
+        cap_layer = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+        cap_draw = ImageDraw.Draw(cap_layer, "RGBA")
+        draw_caption_pill(cap_draw, chunks, t)
+        frame = Image.alpha_composite(frame, cap_layer)
+
         proc.stdin.write(frame.tobytes())
 
     proc.stdin.close()
@@ -751,12 +773,20 @@ def main() -> int:
         for sc in scenes:
             print(f"  Scene {sc['scene']:02d} [{sc['start']:.2f}s -> {sc['end']:.2f}s]: {sc['sentence']}")
 
+        # Exact whisper timestamps for options A, B, C in Scene 3
+        s3_words = [w for w in mapped_words if w.get("scene") == 2]
+        t_a = next((w["start"] for w in s3_words if w["word"].strip(",.").upper() == "A"), scenes[2]["start"] + 2.0)
+        t_b = next((w["start"] for w in s3_words if w["word"].strip(",.").upper() == "B"), scenes[2]["start"] + 4.0)
+        t_c = next((w["start"] for w in s3_words if w["word"].strip(",.").upper() == "C"), scenes[2]["start"] + 6.0)
+        option_times = (t_a, t_b, t_c)
+        print(f"  Option timestamps: A={t_a:.2f}s, B={t_b:.2f}s, C={t_c:.2f}s")
+
         print("\n[5/6] Synthesizing BGM loop at -28dB with sidechain ducking...")
         generate_bgm_loop(duration, bgm_wav)
         mix_audio_with_ducking(trimmed_wav, bgm_wav, mixed_m4a)
 
         print("[6/6] Rendering US/EU English 6-scene interactive video (1080x1920, 30fps)...")
-        render_reel_frames_to_mp4(mixed_m4a, chunks, scenes, duration, output_path)
+        render_reel_frames_to_mp4(mixed_m4a, chunks, scenes, option_times, duration, output_path)
 
     final_duration = get_media_duration(output_path)
     size_bytes = output_path.stat().st_size
