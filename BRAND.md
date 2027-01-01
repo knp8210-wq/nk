@@ -85,3 +85,29 @@
 - **Script Always From JSON, Nothing Hardcoded:** `generate_reel_en.py` reads 100% of its data from `approved_script.json` (`date`, `topic`, `title`, `hook_lines`, `scene_lines`, `options`, `fake_comments`, `visual_cards`, `cta`, `caption`, `hashtags`). Zero hardcoded scripts, hooks, options, comments, or card text in code.
 - **Record Archive:** Every approved script is archived under `scripts/YYYY-MM-DD_topic.json`.
 - **Pre-Render Safety Check:** Title words must match topic words. If the topic is not DM automation, any occurrence of `DM`, `DMs`, `inbox`, `midnight`, or `reply delay` halts rendering immediately.
+
+---
+
+## Reel Duration & Format Rules (Updated)
+
+- **Quiz Reels:** `20`–`25` seconds (6 scenes).
+- **List / How-To Reels:** `55`–`65` seconds (**12 scenes**, `140`–`150` words).
+  - Voice rate stays **`+12%`** (never slow voice to fill time; length comes from more content).
+  - Scene change every `4`–`5` seconds at sentence boundaries.
+  - Progress dots `01/12` .. `12/12`, top progress bar fills across full reel.
+  - New visual every scene (reuses animation library + checklist ticking, calendar filling, message flow arrows between cards, hours-saved counter).
+  - Captions: `3`–`4` words, hard cut, zero overlap.
+  - Midway retention hook at Scene 7: `"But number three is the one nobody does."`
+  - **12-Scene Structure:**
+    1. Hook (bold claim)
+    2. Problem (what manual work costs you)
+    3. Promise (three things, set up this week)
+    4. Thing 1 title card
+    5. Thing 1 visual demo card
+    6. Thing 2 title card
+    7. Thing 2 visual demo card + midway retention hook
+    8. Thing 3 title card
+    9. Thing 3 visual demo card
+    10. Quick quiz (options A, B, C)
+    11. Recap (all 3 in one card with tick marks)
+    12. CTA (`comment GUIDE`, follow for day 3)
