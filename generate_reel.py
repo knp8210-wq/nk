@@ -4,10 +4,11 @@
 Follows every permanent rule in BRAND.md:
 - Single TTS file per script (edge-tts, hi-IN-MadhurNeural, rate +8%).
 - Silence trimming > 0.25s with ffmpeg silenceremove.
-- Word timestamps from faster-whisper on the final trimmed audio.
+- faster-whisper with language="hi" used ONLY for word timestamps.
+- Caption text comes from the original Roman Hinglish script (ASCII safety check).
 - Continuous captions (no blank gaps) with active word highlighted yellow.
 - Soft synthesized background music loop created with ffmpeg (no downloads).
-- 1080x1920, 30fps MP4 with dark animated gradient background and 3s top hook.
+- 1080x1920, 30fps MP4 with dark navy subtle-grid background matching reference reels.
 - Silence detection check confirming no gap > 0.3s.
 - Auto-numbered output in Export/ (never overwrites).
 """
@@ -15,7 +16,6 @@ Follows every permanent rule in BRAND.md:
 import argparse
 import asyncio
 import json
-import os
 import re
 import subprocess
 import sys
@@ -31,6 +31,8 @@ WIDTH = 1080
 HEIGHT = 1920
 FPS = 30
 EXPORT_DIR = Path(__file__).resolve().parent / "Export"
+
+ALLOWED_ASCII_RE = re.compile(r"^[A-Za-z0-9\s.,!?'\"\-:;()%&/+]+$")
 
 
 def get_next_output_path(export_dir: Path) -> Path:
@@ -51,6 +53,16 @@ def run_cmd(cmd: list[str], capture: bool = False) -> subprocess.CompletedProces
         text=True,
         capture_output=capture,
     )
+
+
+def validate_ascii_captions(text: str, label: str = "caption") -> None:
+    """Safety check: reject any non-ASCII character (no Urdu, no Devanagari)."""
+    if not ALLOWED_ASCII_RE.match(text):
+        bad = sorted({ch for ch in text if not ALLOWED_ASCII_RE.match(ch)})
+        raise ValueError(
+            f"Safety check failed for {label}: non-ASCII/disallowed characters found: {bad}. "
+            "Use Roman Hinglish (ASCII letters, numbers, basic punctuation) only."
+        )
 
 
 async def generate_tts(script: str, output_mp3: Path) -> None:
@@ -87,8 +99,8 @@ def get_media_duration(path: Path) -> float:
     return float(res.stdout.strip())
 
 
-def transcribe_words(audio_path: Path, model_size: str = "base") -> list[dict]:
-    """Extract word-level timestamps using faster-whisper."""
+def extract_whisper_timestamps(audio_path: Path, model_size: str = "base") -> list[tuple[float, float]]:
+    """Extract word timestamps ONLY using faster-whisper with language='hi'."""
     import numpy as np
 
     pcm = subprocess.run(
@@ -103,19 +115,51 @@ def transcribe_words(audio_path: Path, model_size: str = "base") -> list[dict]:
     audio = np.frombuffer(pcm, dtype=np.float32)
 
     model = WhisperModel(model_size, device="cpu", compute_type="int8")
-    segments, _ = model.transcribe(audio, word_timestamps=True)
-    words = []
+    segments, _ = model.transcribe(audio, language="hi", word_timestamps=True)
+    timestamps: list[tuple[float, float]] = []
     for seg in segments:
         if seg.words:
             for w in seg.words:
-                text = w.word.strip()
-                if text:
-                    words.append({
-                        "word": text,
-                        "start": max(0.0, float(w.start)),
-                        "end": max(float(w.start) + 0.05, float(w.end)),
-                    })
-    return words
+                s = max(0.0, float(w.start))
+                e = max(s + 0.05, float(w.end))
+                timestamps.append((s, e))
+    return timestamps
+
+
+def map_script_to_timestamps(
+    script_words: list[str],
+    whisper_timestamps: list[tuple[float, float]],
+    total_duration: float,
+) -> list[dict]:
+    """Map original Roman Hinglish script words to Whisper timestamps in order.
+
+    If word counts differ, distribute timing evenly across the audio span.
+    """
+    n_script = len(script_words)
+    if n_script == 0:
+        return []
+
+    n_whisper = len(whisper_timestamps)
+    if n_whisper == n_script:
+        return [
+            {"word": word, "start": s, "end": e}
+            for word, (s, e) in zip(script_words, whisper_timestamps)
+        ]
+
+    # Distribute timing evenly across the detected speech span (or full duration)
+    span_start = whisper_timestamps[0][0] if whisper_timestamps else 0.0
+    span_end = whisper_timestamps[-1][1] if whisper_timestamps else total_duration
+    span_end = max(span_end, total_duration)
+    span = max(0.1, span_end - span_start)
+    step = span / n_script
+    return [
+        {
+            "word": word,
+            "start": span_start + i * step,
+            "end": span_start + (i + 1) * step,
+        }
+        for i, word in enumerate(script_words)
+    ]
 
 
 def format_ass_time(seconds: float) -> str:
@@ -140,9 +184,13 @@ def build_ass_subtitles(
     ass_path: Path,
     chunk_size: int = 3,
 ) -> None:
-    """Create ASS subtitle file with 3s top hook and continuous word-highlighted captions."""
+    """Create ASS subtitle file matching reference style:
+    - Top-left brand badge: NeuroGrid Media
+    - Upper safe-zone bold hook for first 3 seconds
+    - Continuous bold white captions in lower-center safe zone, active word yellow
+    """
     # ASS colors are &HAABBGGRR&
-    # White: &H00FFFFFF&, Yellow: &H000AD6FF&, Dark box bg: &H80101018&
+    # White: &H00FFFFFF&, Yellow: &H000AD6FF&, Dark box: &H20140A06&, Blue accent: &H00F6823B&
     header = f"""[Script Info]
 Title: NeuroGrid Media Reel
 ScriptType: v4.00+
@@ -153,15 +201,21 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Hook,DejaVu Sans,68,&H000AD6FF&,&H00FFFFFF&,&H00000000&,&H90080814&,-1,0,0,0,100,100,2,0,3,2,0,8,70,70,220,1
-Style: Caption,DejaVu Sans,84,&H00FFFFFF&,&H000AD6FF&,&H00000000&,&H800A0A14&,-1,0,0,0,100,100,1,0,1,5,3,5,80,80,0,1
+Style: Brand,DejaVu Sans,34,&H00F6823B&,&H00FFFFFF&,&H00000000&,&HC01F110A&,-1,0,0,0,100,100,1,0,3,10,0,7,70,70,120,1
+Style: Hook,DejaVu Sans,62,&H000AD6FF&,&H00FFFFFF&,&H00000000&,&HC01F110A&,-1,0,0,0,100,100,2,0,3,18,0,8,70,70,250,1
+Style: Caption,DejaVu Sans,72,&H00FFFFFF&,&H000AD6FF&,&H00000000&,&HC81F110A&,-1,0,0,0,100,100,1,0,3,18,0,2,80,80,520,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     lines = [header]
 
-    # Top hook for first 3 seconds (or full duration if shorter)
+    # Persistent subtle brand pill at top-left
+    lines.append(
+        f"Dialogue: 2,{format_ass_time(0.0)},{format_ass_time(total_duration)},Brand,,0,0,0,,  NeuroGrid Media  \n"
+    )
+
+    # Top hook for first 3 seconds
     hook_end = min(3.0, total_duration)
     clean_hook = escape_ass_text(hook_text.upper().strip())
     lines.append(
@@ -172,10 +226,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         ass_path.write_text("".join(lines), encoding="utf-8")
         return
 
-    # Group words into chunks
+    # Group words into short readable chunks
     chunks = [words[i:i + chunk_size] for i in range(0, len(words), chunk_size)]
 
-    # Make chunks continuous: each chunk spans until the next chunk starts
+    # Continuous chunks: no blank gaps between caption chunks
     for ci, chunk in enumerate(chunks):
         chunk_start = 0.0 if ci == 0 else chunk[0]["start"]
         chunk_end = total_duration if ci == len(chunks) - 1 else chunks[ci + 1][0]["start"]
@@ -236,21 +290,22 @@ def mix_audio(voice_wav: Path, bgm_wav: Path, output_m4a: Path) -> None:
 
 
 def render_video(mixed_audio: Path, ass_path: Path, duration: float, output_mp4: Path) -> None:
-    """Render 1080x1920 30fps MP4 with dark animated gradient background and ASS overlays."""
-    # Escape path for ffmpeg ass filter
+    """Render 1080x1920 30fps MP4 with dark navy subtle-grid background matching reference reels."""
     ass_esc = str(ass_path).replace("\\", "/").replace(":", "\\:")
-    # Smooth dark animated gradient using lavfi geq on a small canvas scaled up (fast & smooth)
+    # Deep dark navy background (#060A12) with very subtle slow ambient blue gradient + faint square grid
+    # No random red/blue circles or green bars.
+    bg_src = (
+        f"color=c=#060A12:s=270x480:r={FPS}:d={duration:.3f},"
+        f"geq="
+        f"r='6+4*(1-Y/H)+2*sin(T*0.4)':"
+        f"g='10+7*(1-Y/H)+3*sin(T*0.35)':"
+        f"b='18+16*(1-Y/H)+5*sin(T*0.3+Y/240)'"
+    )
     vf = (
         f"scale={WIDTH}:{HEIGHT}:flags=bicubic,"
+        f"drawgrid=width=72:height=72:thickness=1:color=#172338@0.45,"
         f"ass='{ass_esc}',"
         f"format=yuv420p"
-    )
-    bg_src = (
-        f"color=c=#070b14:s=270x480:r={FPS}:d={duration:.3f},"
-        f"geq="
-        f"r='10+18*sin(T*0.7+Y/120)*sin(T*0.4+X/150)+10*Y/H':"
-        f"g='14+22*sin(T*0.5+Y/140)+14*(1-Y/H)':"
-        f"b='30+40*sin(T*0.6+X/130+Y/200)+20*Y/H'"
     )
     run_cmd([
         "ffmpeg", "-y",
@@ -284,11 +339,16 @@ def detect_longest_silence(media_path: Path, noise_db: str = "-35dB", min_dur: f
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate a NeuroGrid Media viral reel.")
-    parser.add_argument("--topic", required=True, help="Reel topic / hook headline")
-    parser.add_argument("--script", required=True, help="Full script text to narrate")
+    parser.add_argument("--topic", required=True, help="Reel topic / hook headline (Roman Hinglish/ASCII)")
+    parser.add_argument("--script", required=True, help="Full script text in Roman Hinglish (ASCII)")
     parser.add_argument("--model", default="base", help="faster-whisper model size (default: base)")
     args = parser.parse_args()
 
+    # Safety check: ensure hook and script captions are strictly ASCII Roman Hinglish
+    validate_ascii_captions(args.topic, label="topic/hook")
+    validate_ascii_captions(args.script, label="script/captions")
+
+    script_words = args.script.split()
     output_path = get_next_output_path(EXPORT_DIR)
     print(f"[1/6] Output target: {output_path}")
 
@@ -308,11 +368,12 @@ def main() -> int:
         duration = get_media_duration(trimmed_wav)
         print(f"      Trimmed audio duration: {duration:.2f}s")
 
-        print(f"[4/6] Extracting word timestamps with faster-whisper ({args.model})...")
-        words = transcribe_words(trimmed_wav, model_size=args.model)
-        print(f"      Detected {len(words)} words")
+        print(f"[4/6] Extracting word timestamps with faster-whisper ({args.model}, language='hi')...")
+        whisper_ts = extract_whisper_timestamps(trimmed_wav, model_size=args.model)
+        print(f"      Script words: {len(script_words)} | Whisper timestamps: {len(whisper_ts)}")
 
-        build_ass_subtitles(words, args.topic, duration, ass_path, chunk_size=3)
+        mapped_words = map_script_to_timestamps(script_words, whisper_ts, duration)
+        build_ass_subtitles(mapped_words, args.topic, duration, ass_path, chunk_size=3)
 
         print("[5/6] Synthesizing soft background music loop and mixing...")
         generate_bgm_loop(duration, bgm_wav)
