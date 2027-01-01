@@ -60,3 +60,20 @@
   - **Scene 6 (Time Up):** Countdown `3→2→1` with shrinking ring & orange edge flash, subtle option shake, final card slides up.
 - **Used Topics (US/EU):**
   - `DM automation` (`Export/reel_007.mp4`, fixed `Export/reel_008.mp4`)
+
+---
+
+## Content Plan Workflow (`topics.xlsx`)
+
+- **`plan_original.xlsx`:** Untouched backup of the original uploaded 7-day reels plan.
+- **`topics.xlsx`:** Clean queue with columns `Date`, `Topic`, `Type`, `Format`, `Hook`, `CTA`, `Caption`, `Hashtags`, `IST Time`, `US/EU Time (EST)`, `Status`, `Reel File`.
+- **When user says `"next script"`:**
+  1. Pick the **first `Pending` `Motion Quiz` row** by `Date` in `topics.xlsx`.
+  2. Write the **script only** using that row's `Hook` and `CTA`, following the **US/EU English profile**.
+  3. **Do NOT render** — stop and wait for user approval.
+- **When user says `"approved"`:**
+  1. Render the reel with `generate_reel_en.py` (new numbered file in `Export/`).
+  2. Update that row's `Status` to `Done` and fill in `Reel File` in `topics.xlsx`.
+  3. Commit and push `topics.xlsx`, `BRAND.md`, and the new reel to GitHub.
+- **Manual Rows:** Never pick `Manual` rows unless the user explicitly names them.
+- **US/EU Posting Time Conversion:** Sheet times are IST (UTC+5:30). To land at **7:00 PM US Eastern (EST, UTC-5)**, post at **5:30 AM IST the next day**.
