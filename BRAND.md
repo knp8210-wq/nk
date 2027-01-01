@@ -2,35 +2,45 @@
 
 ## Permanent Production Rules
 
-- **Single TTS Generation:** Voice is always generated as **ONE single TTS file** for the entire script. Never sentence by sentence, never join separate audio files.
-- **Silence Trimming:** Trim silence: remove any silence longer than `0.25` seconds anywhere in the audio using `ffmpeg` `silenceremove`. Short natural pauses are fine.
-- **Voice Profile:** `hi-IN-MadhurNeural`, rate `+8%`, energetic.
-- **Word-Synced Scene Timing:** Scene timing comes from `faster-whisper` word timestamps of the final trimmed audio with **`language="hi"`** explicitly set. Scene changes exactly when the next sentence starts. No extra hold time.
-- **Whisper Only for Timing:** Never use Whisper's transcribed text for captions. Always map the original script words to Whisper's word timestamps in order (if word counts differ, distribute timing evenly across the audio/sentence).
-- **Roman Hinglish Captions Only:** Captions always come from the original script written in **Roman Hinglish** (English/ASCII letters only). No Urdu script and no Devanagari script in captions. Enforce an ASCII safety check before rendering.
-- **Continuous Captions:** Captions are continuous, with no blank gaps between caption chunks.
-- **Consistent Hinglish Spelling:** Always use consistent Hinglish spelling in captions and do not change spelling between reels: `aapka`, `nahi`, `hai`, `karo`, `chahiye`, `business`, `customer`.
-- **Background Music:** Soft background music at low volume under the voice. Generate a calm loop with `ffmpeg`, no downloads.
-- **Video Format & Layout:** `1080x1920`, `30fps` MP4. Dark navy/black animated background with subtle grid matching the reference reels (no random loud circles or green bars). Bold white captions in center/lower-center safe zone, current word highlighted yellow. Hook text at top for first 3 seconds.
-- **Silence Verification Gate:** Before finishing any reel, run `ffmpeg` `silencedetect` and confirm no silence gap is longer than `0.3` seconds. Report the longest gap found.
+- **Rendering Method:** Render every frame with **Python Pillow** at `1080x1920`, `30fps`, then encode to MP4 with `ffmpeg`. Never use `ffmpeg drawtext` for graphics.
+- **Two Scripts:**
+  - **Voiceover Script (`--voiceover`):** Written in **Devanagari Hindi** for TTS. Numbers written as words. English domain words (`AI`, `reel`, `post`, `comment`, `design`, `DM`, etc.) stay in English letters. Short sentences, comma for breath, full stop at end, question mark for questions.
+  - **Caption Script (`--captions`):** Exact same words in **Roman Hinglish** (ASCII letters, numbers, basic punctuation only). Enforce ASCII safety check before rendering. No Urdu, no Devanagari in captions.
+- **Single TTS Generation:** Always generate **ONE single TTS file** for the entire voiceover script using `edge-tts`, voice `hi-IN-MadhurNeural`, rate **`+12%`**.
+- **Silence Trimming:** Remove any silence longer than `0.25s` anywhere in the audio using `ffmpeg silenceremove`.
+- **Word-Synced Timing:** Use `faster-whisper` with **`language="hi"`** explicitly ONLY for word timestamps of the final trimmed audio. Never use Whisper text for captions. Map Roman Hinglish caption words to timestamps in order (distribute evenly if counts differ).
+- **Caption Pacing:** 3 to 4 words at a time, continuous with no blank gaps, and **no caption stays longer than 1.5 seconds**.
+- **Consistent Hinglish Spelling:** `aapka`, `nahi`, `hai`, `karo`, `chahiye`, `business`, `customer`.
+- **Background Music:** Soft low-volume background music loop synthesized with `ffmpeg` (no downloads).
+- **Silence Verification Gate:** Run `ffmpeg silencedetect` on the final MP4 and confirm no silence gap > `0.3s`. Report the longest gap found.
 - **Git Workflow:** After every working step, commit and push to GitHub with a clear message.
 
 ---
 
-## Style Reference Analysis (Verified from Extracted Frames)
+## Visual Design System (Exact Reference Style)
 
-Based on 6 frames extracted from each unique reference video in `Style Reference/` (`Rference reel 1.mp4`, `Rference reel 2.mp4`, and `Referenve reel 4.mp4`; `Rference reel 3.mp4` is an exact duplicate of reel 2).
+- **Background:** Very dark navy (`#050B18`), faint square grid lines, small glowing drifting particles, soft blue radial glow in center.
+- **Top Left:** Small rounded pill badge, thin blue border (`#3B82F6`), text `NeuroGrid Media` in monospace.
+- **Top Right:** 6 progress dots (active pill highlighted blue) + scene number (`01/06` .. `06/06`).
+- **Scene 1 — HOOK:** Big rounded card near top (dark red fill `#2A0D10`, orange border `#F97316`), huge bold uppercase text (first line orange, second line white) + main visual card below (`#0A1628`, thin blue border).
+- **Scene 2 — CHALLENGE:** Comparison layout with green card (`#0B2418`, `#22C55E` border) vs red card (`#2A0D10`, `#EF4444` border) and a yellow `VS` circle between them.
+- **Scene 3 — QUESTION:** Bold uppercase heading (key words green/orange, rest white), main question visual card, and 3 full-width rounded option rows (`A`, `B`, `C` blue letter badges on left, bold text, `?` on right) appearing one by one.
+- **Scene 4 — COMMENT:** `"Apna answer comment mein karo"` heading with animated comment box UI.
+- **Scene 5 — HINT:** Magnified/zoomed trap section of the visual with red/orange highlight circle & magnifier handle, heading `"HINT: YAHIN TRAP HAI!"`.
+- **Scene 6 — TIME UP:** Countdown `3 2 1`, `TIME UP` badge, options A/B/C shown again, ending line `"Dekhte hain kitne log sahi nikalte hain!"`.
+- **Captions:** Centered at ~78% height inside a rounded pill with thin blue border (`#3B82F6`) and dark fill (`#0A1628`), bold white text with current spoken words highlighted **green** (`#22C55E`).
+- **Animations:** Cards slide in from side in `0.3s` (ease-out), options appear one by one, slight scale pop on new elements, slow drifting background particles.
 
-> **Originality Rule:** Never copy exact words, music, or visuals from any reference video, and never generate the same reel again.
+---
 
-### Exact Visual Style Observed
-- **Background Type & Colors:** Very dark navy/near-black canvas (`#060A12`–`#0B1220`) with a faint square grid overlay (`~1px` dark blue/slate lines, low opacity), subtle dark blue/teal ambient gradient glow, and tiny sparse pinprick dots. **No** large random red/blue circles or green bars.
-- **Top Header Bar:** Small rounded pill badge on the top-left (`NeuroGrid Media`) with a thin blue border (`#3B82F6`) and crisp text. Optional minimal dot progress indicator on the top-right.
-- **Hook Text Style:** Bold uppercase sans-serif headline in the upper safe zone (~15–22% from top), contrasting bright accent color (orange/amber/yellow/blue) with crisp white. In the opening 3 seconds, framed cleanly inside a dark card or over the clean dark background.
-- **Center Card / Graphics:** Minimal dark card (`#0A111F`) with a thin accent outline (`#3B82F6` blue or `#F97316` orange), subtle top bar/window dots, centered bold white text, and a clean slim progress line inside the bottom edge.
-- **Caption Font, Size, Position & Highlight:**
-  - **Position:** Center/lower-center safe zone (~70–78% down the frame, keeping clear of platform UI).
-  - **Container:** Sleek dark translucent box/pill with a thin blue border (`#3B82F6`).
-  - **Typography:** Large, bold sans-serif (`DejaVu Sans` Bold, ~56–68px on `1080x1920`).
-  - **Colors & Highlight:** Short 2–4 word chunks; surrounding words in crisp **white** (`#FFFFFF`), currently spoken word highlighted in **yellow** (`#FFD60A` per NeuroGrid Media rule).
-- **Voice Tone & Pacing:** Fast, punchy vertical short-form duration (~22s–45s at `30fps`), energetic conversational pacing (`+8%`) with no dead air.
+## Niche & Format
+
+- **Niche:** AI automation, graphics design, social media marketing for business owners and creators.
+- **No** coding reels, **no** generic local business reels.
+- **Visual Cards:** Phone mockup, DM inbox, analytics graph, chat window, design canvas, calendar, price comparison.
+- **Rule:** Never reveal the correct answer. Duration `20`–`24` seconds, voice script `55`–`65` words.
+
+### Topic Pool & Used Topics
+- **Pool:** `AI se reel`, `logo design galti`, `posting time myth`, `caption`, `DM automation`, `ad budget waste`, `Canva vs designer`, `hashtag myth`, `Google Maps ranking`, `WhatsApp automation`.
+- **Used Topics:**
+  - `DM automation` (`Export/reel_003.mp4`)
