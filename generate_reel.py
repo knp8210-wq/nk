@@ -89,8 +89,21 @@ def get_media_duration(path: Path) -> float:
 
 def transcribe_words(audio_path: Path, model_size: str = "base") -> list[dict]:
     """Extract word-level timestamps using faster-whisper."""
+    import numpy as np
+
+    pcm = subprocess.run(
+        [
+            "ffmpeg", "-v", "error",
+            "-i", str(audio_path),
+            "-f", "f32le", "-ac", "1", "-ar", "16000", "-",
+        ],
+        check=True,
+        capture_output=True,
+    ).stdout
+    audio = np.frombuffer(pcm, dtype=np.float32)
+
     model = WhisperModel(model_size, device="cpu", compute_type="int8")
-    segments, _ = model.transcribe(str(audio_path), word_timestamps=True)
+    segments, _ = model.transcribe(audio, word_timestamps=True)
     words = []
     for seg in segments:
         if seg.words:
