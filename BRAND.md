@@ -7,6 +7,7 @@
 - **Voice Profile:** `hi-IN-MadhurNeural`, rate `+8%`, energetic.
 - **Word-Synced Scene Timing:** Scene timing comes from `faster-whisper` word timestamps of the final trimmed audio. Scene changes exactly when the next sentence starts. No extra hold time.
 - **Continuous Captions:** Captions are continuous, with no blank gaps between caption chunks.
+- **Consistent Hinglish Spelling:** Always use consistent Hinglish spelling in captions and do not change spelling between reels: `aapka`, `nahi`, `hai`, `karo`, `chahiye`, `business`, `customer`.
 - **Background Music:** Soft background music at low volume under the voice. Generate a calm loop with `ffmpeg`, no downloads.
 - **Video Format & Layout:** `1080x1920`, `30fps` MP4. Dark animated gradient background. Big bold white captions in center safe zone, current word highlighted yellow. Hook text at top for first 3 seconds.
 - **Silence Verification Gate:** Before finishing any reel, run `ffmpeg` `silencedetect` and confirm no silence gap is longer than `0.3` seconds. Report the longest gap found.
