@@ -1,106 +1,21 @@
 {
   "date": "2027-01-02",
-  "topic": "3 things to automate in your business (12-scene 60s list reel)",
-  "title": "3 THINGS TO AUTOMATE THIS WEEK!",
-  "format": "list_12_scene",
-  "cta": "Comment Neurogrid for the setup checklist, and follow us for day three!",
+  "topic": "24/7 automated chatbot for business growth",
+  "title": "HOW A 24/7 CHATBOT GROWS YOUR BUSINESS",
+  "format": "list_12_scene_charts",
+  "cta": "Comment Neurogrid to build your chatbot, and follow us for daily growth systems!",
   "scenes": [
-    {
-      "id": 1,
-      "beat": "hook",
-      "line": "Most small businesses burn ten hours a week doing work a simple system handles.",
-      "card_title": "10 HOURS LOST",
-      "card_subtitle": "EVERY SINGLE WEEK",
-      "metric": "10 HRS/WK"
-    },
-    {
-      "id": 2,
-      "beat": "problem",
-      "line": "Replying late, chasing leads, and forgetting follow-ups quietly cost you paying customers every day.",
-      "items": ["Late replies lose buyers", "Manual lead chasing", "Forgotten follow-ups"]
-    },
-    {
-      "id": 3,
-      "beat": "promise",
-      "line": "Here are three things you can automate this week, with zero coding needed.",
-      "items": ["DM Replies", "Lead Follow-Up", "Review Requests"]
-    },
-    {
-      "id": 4,
-      "beat": "title_card",
-      "number": "01",
-      "line": "Number one, instant DM replies that answer questions while you sleep.",
-      "title": "DM REPLIES",
-      "subtitle": "Answer instantly, 24/7"
-    },
-    {
-      "id": 5,
-      "beat": "demo_flow",
-      "line": "When someone messages price or link, your system replies in two seconds automatically.",
-      "from_label": "NEW MESSAGE",
-      "from_text": "\"Price & link?\"",
-      "to_label": "AUTO REPLY",
-      "to_text": "Sent in 2 sec!"
-    },
-    {
-      "id": 6,
-      "beat": "title_card",
-      "number": "02",
-      "line": "Number two, automated lead follow-up that keeps every warm prospect engaged.",
-      "title": "LEAD FOLLOW-UP",
-      "subtitle": "Never let warm leads go cold"
-    },
-    {
-      "id": 7,
-      "beat": "demo_hook",
-      "line": "A quick reminder goes out automatically. But number three is the one nobody does.",
-      "from_label": "DAY 1 LEAD",
-      "from_text": "Interested",
-      "to_label": "DAY 3 REMINDER",
-      "to_text": "Auto Follow-Up",
-      "hook_badge": "WAIT FOR #3 — NOBODY DOES THIS!"
-    },
-    {
-      "id": 8,
-      "beat": "title_card",
-      "number": "03",
-      "line": "Number three, automatic review requests sent right after a happy purchase.",
-      "title": "REVIEW REQUESTS",
-      "subtitle": "Turn wins into 5-star proof"
-    },
-    {
-      "id": 9,
-      "beat": "demo_flow",
-      "line": "A simple thank-you message drops a review link while the win is fresh.",
-      "from_label": "ORDER DONE",
-      "from_text": "Happy Client",
-      "to_label": "REVIEW LINK",
-      "to_text": "Sent Instantly!"
-    },
-    {
-      "id": 10,
-      "beat": "quiz",
-      "line": "Which one would you set up first? A, DMs. B, follow-ups. C, reviews.",
-      "options": {
-        "A": "DM replies",
-        "B": "Lead follow-ups",
-        "C": "Review requests"
-      }
-    },
-    {
-      "id": 11,
-      "beat": "recap",
-      "line": "All three together save ten hours weekly and stop warm leads slipping away.",
-      "items": ["DM Replies — 2 sec auto", "Lead Follow-Up — zero missed", "Review Requests — 5-star proof"],
-      "counter_target": 10,
-      "counter_label": "HRS SAVED / WEEK"
-    },
-    {
-      "id": 12,
-      "beat": "cta",
-      "line": "Comment Neurogrid for the setup checklist, and follow us for day three!",
-      "cta_button": "COMMENT 'Neurogrid'",
-      "cta_sub": "Follow for Day 3"
-    }
+    { "id": 1, "beat": "midnight_hook", "line": "Your next biggest customer just messaged you at midnight, and nobody replied." },
+    { "id": 2, "beat": "falling_bars", "line": "While you sleep, impatient buyers close your tab and buy from your competitor." },
+    { "id": 3, "beat": "growth_line", "line": "A twenty four seven chatbot turns those missed moments into growth on autopilot." },
+    { "id": 4, "beat": "speed_gauge", "line": "First, instant answers when buying intent is at its absolute peak." },
+    { "id": 5, "beat": "live_chat", "line": "Price, booking link, or FAQs go out in two seconds flat, every single time." },
+    { "id": 6, "beat": "qualify_list", "line": "Second, it qualifies leads automatically before they ever hit your phone." },
+    { "id": 7, "beat": "funnel_hook", "line": "Hot buyers get booked straight onto your calendar. But the third benefit multiplies revenue." },
+    { "id": 8, "beat": "scale_ring", "line": "Third, effortless scale without hiring a massive support team overnight." },
+    { "id": 9, "beat": "scale_bars", "line": "One bot handles ten or one thousand chats simultaneously, keeping every customer happy." },
+    { "id": 10, "beat": "quiz", "line": "Which hurts your business more? A, slow replies. B, missed night leads. C, no follow-up." },
+    { "id": 11, "beat": "revenue_bars", "line": "Faster replies, smarter leads, and nonstop scale can double or triple your bookings." },
+    { "id": 12, "beat": "cta", "line": "Comment Neurogrid to build your chatbot, and follow us for daily growth systems!" }
   ]
 }

@@ -1,0 +1,21 @@
+{
+  "date": "2027-01-02",
+  "topic": "24/7 automated chatbot for business growth",
+  "title": "HOW A 24/7 CHATBOT GROWS YOUR BUSINESS",
+  "format": "list_12_scene_charts",
+  "cta": "Comment Neurogrid to build your chatbot, and follow us for daily growth systems!",
+  "scenes": [
+    { "id": 1, "beat": "midnight_hook", "line": "Your next biggest customer just messaged you at midnight, and nobody replied." },
+    { "id": 2, "beat": "falling_bars", "line": "While you sleep, impatient buyers close your tab and buy from your competitor." },
+    { "id": 3, "beat": "growth_line", "line": "A twenty four seven chatbot turns those missed moments into growth on autopilot." },
+    { "id": 4, "beat": "speed_gauge", "line": "First, instant answers when buying intent is at its absolute peak." },
+    { "id": 5, "beat": "live_chat", "line": "Price, booking link, or FAQs go out in two seconds flat, every single time." },
+    { "id": 6, "beat": "qualify_list", "line": "Second, it qualifies leads automatically before they ever hit your phone." },
+    { "id": 7, "beat": "funnel_hook", "line": "Hot buyers get booked straight onto your calendar. But the third benefit multiplies revenue." },
+    { "id": 8, "beat": "scale_ring", "line": "Third, effortless scale without hiring a massive support team overnight." },
+    { "id": 9, "beat": "scale_bars", "line": "One bot handles ten or one thousand chats simultaneously, keeping every customer happy." },
+    { "id": 10, "beat": "quiz", "line": "Which hurts your business more? A, slow replies. B, missed night leads. C, no follow-up." },
+    { "id": 11, "beat": "revenue_bars", "line": "Faster replies, smarter leads, and nonstop scale can double or triple your bookings." },
+    { "id": 12, "beat": "cta", "line": "Comment Neurogrid to build your chatbot, and follow us for daily growth systems!" }
+  ]
+}
